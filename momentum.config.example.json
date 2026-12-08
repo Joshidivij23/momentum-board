@@ -1,0 +1,24 @@
+{
+  "graduation": "2027-05",
+  "payFloor": 50000,
+  "payTarget": 70000,
+  "maxYears": 3,
+  "homeZone": "America/New_York",
+  "careerOpsDir": "../career-ops",
+  "jobBotFeed": "../job-bot/dashboard/public/job-feed.json",
+  "keywords": {
+    "titleStrong": "backend|\\bapi\\b",
+    "titleRelated": "software|platform|cloud|infrastructure|devtools",
+    "rolePrimary": "backend|\\bapi\\b|web services?|microservices?",
+    "roleSecondary": "platform|infrastructure|cloud",
+    "roleAdjacent": "devtools|developer tools|tooling|compilers?",
+    "roleSystems": "systems? software|distributed systems?|low[- ]level"
+  },
+  "roleLabels": {
+    "primary": "Backend services",
+    "secondary": "Platform / infrastructure",
+    "adjacent": "Developer tools",
+    "systems": "Systems software with backend work",
+    "work": "backend"
+  }
+}

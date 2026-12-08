@@ -1,0 +1,112 @@
+# Momentum Board — state of the project
+
+Last updated: 2026-12-07 (session 3: public-repo safety: personal config file, fake samples, pre-push scan, .gitignore).
+
+## Architecture
+
+**Stack:** React 19, Vite 8 (`@vitejs/plugin-react`), Geist font, Phosphor icons. Server: Node built-ins only
+(`node:http`), plus `@anthropic-ai/sdk` for photo reading. Plain JS/JSX, no TypeScript, no router library,
+no state library. Not a git repository yet.
+
+**Where state lives**
+- Board state (one JSON object): `cards`, `completed`, `progress`, `myPostings`, `deadlines`, maps `coSeen`
+  and `coDismissed`, plus sync metadata `_deleted` (tombstones), `_keyTimes`, `_savedAt`.
+- Server copy: `data/board-state.json` (written temp-then-rename; previous 5 copies in `data/backups/`).
+- Browser copy: localStorage `momentum-board/v1` (cache and offline fallback).
+- Other localStorage keys: `momentum-board/prefs` (theme, motion), `momentum-board/sync` (device linked),
+  `momentum-board/profile` (last scoring profile), `momentum-board/photo-glossary`, one-time backups
+  (`…/v1-pre-sync-backup`, `…/v1-backup-2026-10-30`, `…/v1-device-backup-<time>`) and pre-import copies
+  (`…/v1-pre-import-<ISO>`, newest 3 kept).
+- Personal settings: `momentum.config.json` (gitignored): graduation, pay floor/target, max years, home time zone,
+  career-ops / job-bot paths, target-role keywords and labels. Read by `src/config.js`; missing or bad values fall
+  back to fake defaults (same as `momentum.config.example.json`).
+- Career-ops data: `public/career-ops-feed.json`, `public/cv/*.pdf`, `public/reports/*.txt`, written by the sync.
+  Job-description cache: `data/jd-cache.json`.
+
+**Main pieces**
+- `src/App.jsx` — owns the board: card add/edit/move/delete (with Undo), points and levels, streaks, career-ops
+  merge, postings actions (add to Queue/Applied, skip, restore, add your own), deadline planner actions,
+  keyboard shortcuts, drag and drop, "surprise me", Job Bot hand-off (`?add=`).
+- `src/storage.js` — `useBoardState`: loads, debounced saves (700 ms), retries every 30 s offline, verifies the
+  first upload before linking a device, asks before merging two different boards.
+- `src/syncMerge.js` — shared by browser and server: last write wins per record (`updatedAt`), tombstones
+  so deletions don't come back, de-duplicates the same role added on two devices.
+- `src/pages.js` — hash pages: Home, Postings, Queue, Applied, Interviewing, Follow-up, Deadlines,
+  Offers/Closed, Skipped, All (board).
+- `src/careerOps.js` — loads the feed (on open, on refocus, every 5 min), folds evaluated/applied roles into
+  cards, your own postings, fit score (career-ops score > JD match > pre-screen > title estimate).
+- `src/jdScore.js` — rule-based JD match (1–5) against the CV profile in the feed. `src/postingRules.js` —
+  freshness bands and warning flags (export control, no sponsorship, 5+ yrs, graduation window).
+- `src/deadlines.js` — line/JSON/paste parsing, time zones (home zone from the config), weekly repeats,
+  duplicate checks, .ics export, photo prompt.
+- Components: `Header` (stats, level, streak, sync indicator, theme menu), `Sidebar`, `HomePage` (+`WeekStrip`),
+  `Column`/`Card` (aging glow, one next-action button), `CardModal` (edit), `CareerOpsTrays` (Postings and
+  Skipped lists), `AddPosting`, `ApplyPanel` (assisted apply: links and copy buttons only, never submits),
+  `MatchBreakdown`, `MomentumLog` (today's log), `DeadlinePlanner`, `PhotoImport`, `SyncUi`, `Burst`
+  (celebration), `ErrorBoundary`, `Icon`.
+- `server/index.mjs` — serves `dist/`, GET/PUT `/api/state`; answers loopback/private-network clients only,
+  Host and Origin checks, 5 MB body limit, one write at a time. `server/photoRead.mjs` — `/api/read-photo`.
+- `scripts/sync-career-ops.mjs` — reads career-ops (tracker, reports, pipeline, discards, answers, CV) and the
+  Job Bot feed, fetches public job descriptions, writes the feed. Never writes to career-ops.
+
+## Features
+
+**Exists today**
+- Kanban with 6 columns, drag and drop, Undo on delete, points/levels/streaks, aging cards, keyboard shortcuts.
+- Postings page from career-ops with freshness, flags, fit score; add your own posting; skip/restore.
+- Assisted apply panel (tailored CV, report, answer bank, copy buttons).
+- Deadlines planner: paste box, import box, review table, Today / Next 7 days, weekly repeats, duplicate
+  checks, ET→CT, .ics export, JSON backup/restore; "This week" strip on Home.
+- Photo import: guided copy-to-Claude-chat flow, and direct reading on this PC when `.env` has a key.
+- Multi-device sync over the home Wi-Fi; light/dark/system theme; reduced motion.
+- Whole-board export/import (header settings menu → "Your data"): JSON file with header `app`, `schema_version` 1,
+  `exported_at`; review screen with counts and what would be removed; Merge (keeps original `updatedAt`) or
+  Replace (type REPLACE); pre-import copy in localStorage and Undo. Works with no server.
+
+**Planned / wanted**
+- Public release (see gaps below). [unsure] No other planned features are written down in the repo.
+
+## Decisions and why
+- Separate from the Job Bot dashboard (:5174); only link is "Send to Momentum" — the user asked to un-mix them.
+- Career-ops is one-way and read-only — the board must never change the user's real tracker.
+- Server + per-record merge with tombstones — same board on phone and PC without overwriting edits.
+- Undo instead of confirm dialogs; review step before saving deadlines; dates never invented — for a
+  calm, low-clutter workflow.
+- Demo cards removed (2026-10-30) at the user's request; new installs start empty (backup kept first).
+- Photo reading: this PC only, same-origin, key in `.env`, photo never stored — so others on the Wi-Fi
+  can't spend the API credit.
+- Fixed port 5173 for dev — Job Bot hands jobs to that address.
+- Personal values live in a gitignored config, not in code, so the repo can go public. Career-ops'
+  profile still wins for pay floor/target and max years when it has them; the config fills in when it doesn't.
+  The browser bundle gets only browser-needed settings (never the paths).
+- Import Merge uses `setData(…, { stamp: false })` so imported records keep their own times; Replace is stamped
+  as a new change on purpose, so it also replaces the server and linked devices (warned on screen).
+
+## Known bugs and gaps
+- Photo reading uses the paid Claude API; this conflicts with the new "free tools only" rule. Not tested with a real key.
+- A build made with your `momentum.config.json` present has your graduation, pay, zone and keywords in the JS;
+  build a public deploy (GitHub Pages) without it. The JD scorer's skill list and a few notes are still
+  embedded/robotics-flavoured (`src/jdScore.js`).
+- Pre-push hook: scanner tested on sample diffs and on the whole tree (clean); the git commit-range part is
+  untested until there is a repo. Not enabled yet.
+- Server has no login; safe only on a trusted home network.
+- Tests cover `boardBackup.js` and `config.js`; no linter, no CI. `urlKey()` is duplicated in `careerOps.js`
+  and the sync script (must match).
+- Export/import not yet tried in a real browser or on a phone. Undo lives only in the 7 s toast; after that, the
+  pre-import copy in localStorage must be restored by hand. Files over 5 MB are refused.
+- Two deadline systems: the planner (`data.deadlines`) and cards in the Deadlines column.
+- `usePersistentState` (`lib.js`, used for prefs) writes localStorage without try/catch. [unsure] if it can crash.
+- `npm run preview` and the server both want port 4173.
+
+## Data storage and export
+- Saved automatically: server file + 5 rolling backups; browser localStorage copy; one-time backups in localStorage.
+- Whole board: header settings menu → "Your data" → Export board (.json) / Import… (see Features).
+- Deadlines only: Deadlines page → Backup: "Download (.json)" (`momentum-deadlines-backup` v1) and "Export … (.ics)".
+  Restore: Deadlines page → "Restore from a file".
+
+## Next steps
+1. After `git init`: enable the hook (`git config core.hooksPath .githooks`) and write `.git/info/blocklist`.
+2. Decide what to do about photo reading vs. "free tools only" (keep, make optional, or remove).
+3. Try export → import (Merge and Replace, then Undo) on the PC and on the phone; add a "restore a pre-import copy" link.
+4. Add a few Node tests for `syncMerge.js`, `deadlines.js`, `postingRules.js`.
+5. Public-release prep: auth or local-only mode; build without the personal config; generic skill list.

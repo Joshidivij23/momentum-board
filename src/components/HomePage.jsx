@@ -1,0 +1,161 @@
+import { formatAge, formatDue } from '../lib.js';
+import { fitOf } from '../careerOps.js';
+import { FitBadge } from './Badges.jsx';
+import { PostingRow, SkeletonRows, isNewJob, newestPostings } from './CareerOpsTrays.jsx';
+import { splitTitle } from './Card.jsx';
+import Icon from './Icon.jsx';
+import WeekStrip from './WeekStrip.jsx';
+
+const DAY = 864e5;
+const FOLLOW_UP_AFTER_DAYS = 7;
+const NEW_POSTINGS_ON_HOME = 3;
+
+const dueInDays = (dateStr, now) => {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  return Math.round((new Date(y, m - 1, d) - today) / DAY);
+};
+
+const fit = (c) => (c.co ? fitOf(c.co).score : -1);
+
+/** Deadlines within 3 days first, then Queue by fit (career-ops score or estimate), then whatever has waited longest. */
+export function topToAct(cards, now, limit = 5) {
+  const pool = cards.filter((c) => c.column === 'ideas' || c.column === 'deadlines');
+  const urgency = (c) => (c.dueDate && dueInDays(c.dueDate, now) <= 3 ? 0 : 1);
+  return [...pool]
+    .sort(
+      (a, b) =>
+        urgency(a) - urgency(b) ||
+        (urgency(a) === 0 ? a.dueDate.localeCompare(b.dueDate) : 0) ||
+        fit(b) - fit(a) ||
+        a.lastTouched - b.lastTouched
+    )
+    .slice(0, limit);
+}
+
+/** Everything in Follow-up, plus applications that have been quiet for a week. */
+export function followUps(cards, now) {
+  const quiet = (c) => c.column === 'applied' && now - c.lastTouched >= FOLLOW_UP_AFTER_DAYS * DAY;
+  return cards.filter((c) => c.column === 'follow-up' || quiet(c));
+}
+
+function Row({ card, now, why, action }) {
+  const { role, company } = splitTitle(card);
+  return (
+    <li className="home-row" data-nav="" tabIndex={0}>
+      <div className="home-row-main">
+        <button className="home-row-title" onClick={action.open}>
+          {role}
+          {company && <span className="muted"> @ {company}</span>}
+        </button>
+        <div className="job-meta">
+          {card.co && <FitBadge job={card.co} />}
+          {card.co?.freshness && (
+            <span className="source-label">
+              <Icon name="clock" size={14} />
+              {card.co.freshness.label.replace(/ · first seen$/, '')}
+            </span>
+          )}
+          <span className="source-label">{why}</span>
+          {card.dueDate && (
+            <span className="source-label">
+              <Icon name="calendar" size={14} />
+              {formatDue(card.dueDate, now)}
+            </span>
+          )}
+        </div>
+      </div>
+      <button className="btn" onClick={action.run}>
+        {action.icon && <Icon name={action.icon} size={16} />}
+        {action.label}
+      </button>
+    </li>
+  );
+}
+
+export default function HomePage({ cards, now, feed, onBoard, dismissed, onOpen, onAction, onAdd, onGo, deadlines = [] }) {
+  const top = topToAct(cards, now);
+  const follow = followUps(cards, now);
+  const fresh = feed ? newestPostings(feed, onBoard, dismissed, NEW_POSTINGS_ON_HOME) : [];
+
+  const applyAction = (c) => ({ open: () => onOpen(c), run: () => onOpen(c), icon: c.co ? 'apply' : null, label: c.co ? 'Apply' : 'Open' });
+  const followAction = (c) =>
+    c.type === 'job'
+      ? { open: () => onOpen(c), run: () => onAction(c, 'followed'), icon: 'check', label: 'Followed up' }
+      : { open: () => onOpen(c), run: () => onOpen(c), label: 'Open' };
+
+  return (
+    <div className="home">
+      <WeekStrip deadlines={deadlines} cards={cards} now={now} onGo={onGo} />
+
+      <section className="home-section">
+        <div className="home-head">
+          <h2>Top 5 to act on today</h2>
+          <button className="link-btn" onClick={() => onGo('queue')}>
+            See the whole queue
+          </button>
+        </div>
+        {top.length === 0 ? (
+          <p className="empty">Your queue is clear. Add roles from Postings, or wait for career-ops evaluations.</p>
+        ) : (
+          <ol className="home-list">
+            {top.map((c) => (
+              <Row
+                key={c.id}
+                card={c}
+                now={now}
+                why={c.column === 'deadlines' ? 'Deadline' : `In queue ${formatAge(now - c.createdAt)}`}
+                action={applyAction(c)}
+              />
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section className="home-section">
+        <div className="home-head">
+          <h2>Newest postings</h2>
+          <button className="link-btn" onClick={() => onGo('postings')}>
+            See all postings
+          </button>
+        </div>
+        {!feed ? (
+          <SkeletonRows count={3} />
+        ) : fresh.length === 0 ? (
+          <p className="empty">No new postings waiting.</p>
+        ) : (
+          <ul className="co-list home-postings">
+            {fresh.map((j) => (
+              <PostingRow key={j.key} job={j} isNew={isNewJob(feed, j)} onAdd={onAdd} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="home-section">
+        <div className="home-head">
+          <h2>Follow-ups</h2>
+          <button className="link-btn" onClick={() => onGo('follow-up')}>
+            Open Follow-up
+          </button>
+        </div>
+        {follow.length === 0 ? (
+          <p className="empty">No follow-ups right now.</p>
+        ) : (
+          <ul className="home-list">
+            {follow.map((c) => (
+              <Row
+                key={c.id}
+                card={c}
+                now={now}
+                why={c.column === 'follow-up' ? 'Follow-up' : `Applied, quiet for ${formatAge(now - c.lastTouched)}`}
+                action={followAction(c)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,25 @@
+{
+  "name": "momentum-board",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "sync": "node scripts/sync-career-ops.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "serve": "vite build && node server/index.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.10.0",
+    "@fontsource-variable/geist": "5.2.8",
+    "@phosphor-icons/react": "2.1.10",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.1.2",
+    "vite": "^8.3.4"
+  }
+}

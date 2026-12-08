@@ -1,0 +1,27 @@
+node_modules
+dist
+# board state written by server/index.mjs (shared across devices) + JD cache from the sync
+data/
+sync.log
+*.log
+
+# API key for photo reading (Phase 3): never commit. The example file has no key and stays.
+.env*
+!.env.example
+
+# your personal settings (momentum.config.example.json is the committed, fake template)
+momentum.config.json
+
+# copies taken before big changes (hold real board state)
+.backup/
+
+# personal output written by `npm run sync` (CVs, career-ops reports, the job feed)
+public/cv/
+public/reports/
+public/career-ops-feed.json
+
+# local Claude Code launch config (absolute paths to this PC and job-bot)
+.claude/
+
+# crash dumps from Git for Windows tools
+*.stackdump

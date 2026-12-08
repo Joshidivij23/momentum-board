@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Momentum Board pre-push safety scan. Free, nothing to install (git + bash + awk, all in Git for Windows).
+#
+# Enable once per clone:   git config core.hooksPath .githooks
+# Private words:           one per line in .git/info/blocklist (your name, email, phone, real company names).
+#                          That file is inside .git, so it is never committed. Lines starting with # are skipped.
+#
+# What it checks: every commit being pushed, one commit's own diff at a time (so something added and removed
+# again in a later commit is still caught):
+#   - added lines: API keys and tokens (Anthropic, GitHub, AWS), private keys, KEY/SECRET/TOKEN/PASSWORD = <value>,
+#     and blocklisted words (whole words, case-insensitive);
+#   - files that must stay private: .env*, data/, .backup/, public/cv/, public/reports/, the job feed,
+#     momentum.config.json, sync.log, .claude/.
+# It prints file:line and the kind of hit only, never the matched text, and blocks the push on any hit.
+#
+# Check a diff by hand:    git diff -U0 | .githooks/pre-push --scan-diff
+set -u
+
+ZERO_RE='^0+$'
+GIT_DIR=$(git rev-parse --git-dir 2>/dev/null || echo .git)
+BLOCKLIST="${PRE_PUSH_BLOCKLIST:-$GIT_DIR/info/blocklist}"
+
+# stdin: a unified diff (-U0). $1: label for the report (short commit id). Exit 1 on any hit.
+scan_diff() {
+  awk -v label="$1" -v blockfile="$BLOCKLIST" '
+    function private_path(p) {
+      return p != ".env.example" && p ~ /^(\.env($|\.)|data\/|\.backup\/|public\/cv\/|public\/reports\/|public\/career-ops-feed\.json$|momentum\.config\.json$|sync\.log$|\.claude\/)/
+    }
+    # Whole-word match (letters/digits around it end the word), so a short name does not hit inside other words.
+    function has_word(s, w,    at, pos, before, after) {
+      pos = 0
+      while ((at = index(substr(s, pos + 1), w)) > 0) {
+        pos += at
+        before = pos > 1 ? substr(s, pos - 1, 1) : ""
+        after = substr(s, pos + length(w), 1)
+        if (before !~ /[a-z0-9]/ && after !~ /[a-z0-9]/) return 1
+      }
+      return 0
+    }
+    function report(where, kind) {
+      printf "  %s  %s  (commit %s)\n", where, kind, label
+      found = 1
+    }
+    BEGIN {
+      n = 0
+      while ((getline w < blockfile) > 0) {
+        gsub(/\r/, "", w); sub(/^[ \t]+/, "", w); sub(/[ \t]+$/, "", w)
+        if (w != "" && w !~ /^#/) words[++n] = tolower(w)
+      }
+    }
+    /^\+\+\+ / {
+      file = substr($0, 5); sub(/^b\//, "", file)
+      if (file != "/dev/null" && private_path(file)) report(file, "private file")
+      next
+    }
+    /^Binary files .* and b\/.* differ$/ {
+      bin = $0; sub(/^Binary files .* and b\//, "", bin); sub(/ differ$/, "", bin)
+      if (private_path(bin)) report(bin, "private file")
+      next
+    }
+    /^@@/ {
+      if (match($0, /\+[0-9]+/)) line = substr($0, RSTART + 1, RLENGTH - 1) + 0
+      next
+    }
+    /^\+/ {
+      text = substr($0, 2); kind = ""
+      if (text ~ /sk-ant-[A-Za-z0-9_-]{10,}/) kind = "Anthropic API key"
+      else if (text ~ /gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/) kind = "GitHub token"
+      else if (text ~ /AKIA[0-9A-Z]{16}/) kind = "AWS key"
+      else if (text ~ /-----BEGIN [A-Z ]*PRIVATE KEY-----/) kind = "private key"
+      else if (text ~ /(API_KEY|SECRET|TOKEN|PASSWORD)[A-Z0-9_]*[ \t]*[=:][ \t]*["\047]?[A-Za-z0-9_\/+.-]{12,}/) kind = "secret value"
+      else {
+        low = tolower(text)
+        for (i = 1; i <= n; i++) if (has_word(low, words[i])) { kind = "blocklisted word #" i; break }
+      }
+      if (kind != "") report(file ":" line, kind)
+      line++
+      next
+    }
+    END { exit found ? 1 : 0 }
+  '
+}
+
+if [ "${1:-}" = "--scan-diff" ]; then
+  [ -f "$BLOCKLIST" ] || echo "pre-push: no blocklist at $BLOCKLIST (only keys and private files are checked)" >&2
+  scan_diff "stdin" && exit 0
+  echo "pre-push: hits above." >&2
+  exit 1
+fi
+
+hits=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [[ "$local_sha" =~ $ZERO_RE ]] && continue # deleting a remote branch: nothing to scan
+  if [[ "$remote_sha" =~ $ZERO_RE ]]; then
+    commits=$(git rev-list "$local_sha" --not --remotes) # new branch: everything the remote doesn't have yet
+  else
+    commits=$(git rev-list "$remote_sha..$local_sha")
+  fi
+  for c in $commits; do
+    short=$(git rev-parse --short "$c")
+    if git rev-parse -q --verify "$c^2" >/dev/null; then
+      # Merge: scan what it changes against its first parent.
+      git diff -U0 --no-color --no-ext-diff --no-renames "$c^1" "$c" | scan_diff "$short" || hits=1
+    else
+      git show --format= -U0 --no-color --no-ext-diff --no-renames "$c" | scan_diff "$short" || hits=1
+    fi
+  done
+done
+
+if [ "$hits" -ne 0 ]; then
+  echo "pre-push: push blocked. Remove the hits above from the commits (not just the latest files), then push again." >&2
+  exit 1
+fi
+[ -f "$BLOCKLIST" ] || echo "pre-push: note: no blocklist at $BLOCKLIST, so only keys and private files were checked." >&2
+exit 0
