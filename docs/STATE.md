@@ -1,12 +1,12 @@
 # Momentum Board — state of the project
 
-Last updated: 2026-12-07 (session 3: public-repo safety: personal config file, fake samples, pre-push scan, .gitignore).
+Last updated: 2026-12-07 (session 4: local git repo started; first commit 953af3d on main, no remote).
 
 ## Architecture
 
 **Stack:** React 19, Vite 8 (`@vitejs/plugin-react`), Geist font, Phosphor icons. Server: Node built-ins only
 (`node:http`), plus `@anthropic-ai/sdk` for photo reading. Plain JS/JSX, no TypeScript, no router library,
-no state library. Not a git repository yet.
+no state library. Local git repo on `main` (no remote yet); pre-push hook enabled via core.hooksPath.
 
 **Where state lives**
 - Board state (one JSON object): `cards`, `completed`, `progress`, `myPostings`, `deadlines`, maps `coSeen`
@@ -87,8 +87,8 @@ no state library. Not a git repository yet.
 - A build made with your `momentum.config.json` present has your graduation, pay, zone and keywords in the JS;
   build a public deploy (GitHub Pages) without it. The JD scorer's skill list and a few notes are still
   embedded/robotics-flavoured (`src/jdScore.js`).
-- Pre-push hook: scanner tested on sample diffs and on the whole tree (clean); the git commit-range part is
-  untested until there is a repo. Not enabled yet.
+- Pre-push hook: enabled; tested on a throwaway branch (fake key blocked, clean range passed), not yet on a real
+  `git push`. Blocklist holds the feed companies only so far.
 - Server has no login; safe only on a trusted home network.
 - Tests cover `boardBackup.js` and `config.js`; no linter, no CI. `urlKey()` is duplicated in `careerOps.js`
   and the sync script (must match).
@@ -105,7 +105,7 @@ no state library. Not a git repository yet.
   Restore: Deadlines page → "Restore from a file".
 
 ## Next steps
-1. After `git init`: enable the hook (`git config core.hooksPath .githooks`) and write `.git/info/blocklist`.
+1. Add your personal words (name, email, phone, username, university, city) to `.git/info/blocklist`; then decide on a remote.
 2. Decide what to do about photo reading vs. "free tools only" (keep, make optional, or remove).
 3. Try export → import (Merge and Replace, then Undo) on the PC and on the phone; add a "restore a pre-import copy" link.
 4. Add a few Node tests for `syncMerge.js`, `deadlines.js`, `postingRules.js`.
