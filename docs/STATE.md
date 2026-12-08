@@ -1,6 +1,6 @@
 # Momentum Board — state of the project
 
-Last updated: 2026-12-07 (session 5: public build mode + PWA for GitHub Pages; built and checked, not deployed, not committed).
+Last updated: 2026-12-07 (session 6: GitHub Pages deploy workflow added; not pushed, no remote yet).
 
 ## Architecture
 
@@ -84,6 +84,8 @@ no state library. Local git repo on `main` (no remote yet); pre-push hook enable
 - Personal values live in a gitignored config, not in code, so the repo can go public. Career-ops'
   profile still wins for pay floor/target and max years when it has them; the config fills in when it doesn't.
   The browser bundle gets only browser-needed settings (never the paths).
+- Deploy: GitHub Actions (`.github/workflows/deploy.yml`, official Pages actions, minimal permissions). The leak
+  check skips config/blocklist only when CI=true (they are private, never in the repo) and fails locally if missing.
 - Public build: separate assets folder (`pwa/`) so `public/` (CVs, reports, feed) is never copied; `__PUBLIC__`
   switches hooks at module level so the server code is tree-shaken out; SW cache names start with
   `momentum-board-` (all Pages sites of one user share an origin); updates wait for a tap on "Reload".
@@ -115,8 +117,8 @@ no state library. Local git repo on `main` (no remote yet); pre-push hook enable
   Restore: Deadlines page → "Restore from a file".
 
 ## Next steps
-1. Preview the public build on the PC (Chrome DevTools > Application), then plan the Pages deploy
-   (GitHub Actions + remote: needs approval).
+1. Create the GitHub repo, set Pages source to GitHub Actions, add the remote and push (the user runs these).
+   Then check the Actions run and the live site on the phone.
 2. Add your personal words (name, email, phone, username, university, city) to `.git/info/blocklist`; then decide on a remote.
 3. Decide what to do about photo reading vs. "free tools only" (keep, make optional, or remove).
 4. Try export → import (Merge and Replace, then Undo) on the PC and on the phone; add a "restore a pre-import copy" link.

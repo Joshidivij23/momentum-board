@@ -1,0 +1,50 @@
+# Deploys the public build (npm run build:public -> dist-public/) to GitHub Pages on every push to main.
+# Docs: https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
+# Needs: repo Settings > Pages > Build and deployment > Source: GitHub Actions.
+# No personal files exist in CI (config, blocklist, career-ops output), so the leak check skips only the
+# config/blocklist parts there (CI=true) and still fails on CVs, reports, the feed, /api/ or the SDK.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Nothing by default; each job asks for only what it needs.
+permissions: {}
+
+# One deploy at a time; a running one is allowed to finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:public
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist-public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

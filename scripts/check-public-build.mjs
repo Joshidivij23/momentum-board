@@ -5,11 +5,27 @@
  * - text: server routes (/api/), the Claude SDK, the feed name, photo reading, your momentum.config.json values,
  *   and the words in .git/info/blocklist (whole words, case-insensitive).
  * Prints file names and rule names only, never the matched private word. Node built-ins only.
+ *
+ * Your config and blocklist are private, so they are not in the repo. In CI (CI=true, set by GitHub Actions) their
+ * checks are skipped with a log line; on this PC a missing file fails the check, so it is never skipped by accident.
+ * The file, route, SDK and feed checks always run.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { loadConfigFile, ROOT } from './loadConfig.mjs';
+import { CONFIG_FILE, loadConfigFile, ROOT } from './loadConfig.mjs';
 import { DEFAULTS } from '../src/config.js';
+
+const IN_CI = process.env.CI === 'true';
+/** True when the private file is there; in CI a missing one is skipped (logged), elsewhere it fails the check. */
+function havePrivate(file, what) {
+  if (existsSync(file)) return true;
+  if (IN_CI) {
+    console.log(`SKIPPED (CI=true): no ${what}, so its checks did not run. Files, /api/, the SDK and the feed are still checked.`);
+    return false;
+  }
+  console.error(`Public build check FAILED: ${relative(ROOT, file)} is missing. It is needed on this PC (only CI may skip it).`);
+  process.exit(1);
+}
 
 const OUT = resolve(ROOT, process.env.CHECK_DIR ?? 'dist-public'); // CHECK_DIR: only to test this check itself
 if (!existsSync(OUT)) {
@@ -34,7 +50,7 @@ const rules = [
 ];
 
 // Your own settings, where they differ from the fake defaults (checked raw and as they look inside a JS string).
-const mine = loadConfigFile();
+const mine = havePrivate(CONFIG_FILE, 'momentum.config.json') ? loadConfigFile() : {};
 const personal = [
   ['your graduation date', mine.graduation !== DEFAULTS.graduation && mine.graduation],
   ...Object.entries(mine.keywords ?? {}).map(([k, v]) => [`your keywords.${k}`, v !== DEFAULTS.keywords[k] && v]),
@@ -60,7 +76,7 @@ for (const [name, v] of personal) {
 }
 
 const blockfile = join(ROOT, '.git', 'info', 'blocklist');
-const words = existsSync(blockfile)
+const words = havePrivate(blockfile, '.git/info/blocklist')
   ? readFileSync(blockfile, 'utf8')
       .split(/\r?\n/)
       .map((w) => w.trim().toLowerCase())

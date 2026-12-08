@@ -31,6 +31,7 @@ Full picture: `docs/STATE.md`.
   fake values). Injected into the browser by `vite.config.js` (no paths); restart dev after editing.
 - `pwa/` — public-build assets only (manifest, icons from `npm run icons`); `src/pwa.js` + SW written by `vite.config.js`.
   `src/demo.js` — Example Co cards shown (never saved) while a public board is empty.
+- `.github/workflows/deploy.yml` — on push to main: test, public build + leak check, deploy to GitHub Pages.
 - `.githooks/pre-push` — secret/personal-data scan of pushed commits (enable: `git config core.hooksPath .githooks`).
 - `scripts/` — career-ops sync. `public/` — feed, CV PDFs, reports written by the sync (personal).
 - `data/` — server state + 5 rolling backups (gitignored). `.backup/<date>-<topic>/` — copies taken before big changes.
