@@ -25,3 +25,6 @@ public/career-ops-feed.json
 
 # crash dumps from Git for Windows tools
 *.stackdump
+
+# public (GitHub Pages) build output
+dist-public/

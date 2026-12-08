@@ -109,8 +109,32 @@ export const boardSummary = (s) => {
  * setData(update, { stamp }) stamps changes unless stamp is false, and sync is
  * { status, ready, lastSyncedAt, choice, resolveChoice }.
  * status: connecting | saving | synced | offline | local-only | needs-choice
+ *
+ * The public build (GitHub Pages, __PUBLIC__) uses useLocalBoardState instead: this browser only, no server,
+ * and the server code below is left out of that bundle.
  */
-export function useBoardState(initial) {
+/* global __PUBLIC__ */
+export const useBoardState = __PUBLIC__ ? useLocalBoardState : useSyncedBoardState;
+
+const LOCAL_ONLY = { status: 'local-only', ready: true, lastSyncedAt: null, choice: null, resolveChoice: () => {} };
+
+/** Public build: the board lives in this browser's localStorage only. Same return shape as below. */
+function useLocalBoardState(initial) {
+  const [data, setRaw] = useState(() => readLocal(BOARD_KEY) ?? (typeof initial === 'function' ? initial() : initial));
+  // Same stamping as the synced hook, so export/import and merging work the same way.
+  const setData = useCallback((update, { stamp = true } = {}) => {
+    setRaw((prev) => {
+      const next = typeof update === 'function' ? update(prev) : update;
+      return stamp ? stampChanges(prev, next) : next;
+    });
+  }, []);
+  useEffect(() => {
+    writeLocal(BOARD_KEY, data);
+  }, [data]);
+  return [data, setData, LOCAL_ONLY];
+}
+
+function useSyncedBoardState(initial) {
   const [data, setRaw] = useState(() => readLocal(BOARD_KEY) ?? (typeof initial === 'function' ? initial() : initial));
   const [status, setStatus] = useState('connecting');
   const [ready, setReady] = useState(false);

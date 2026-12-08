@@ -12,6 +12,8 @@ Full picture: `docs/STATE.md`.
 - `npm run dev` — Vite on :5173 (fixed; Job Bot hands jobs to it). Proxies `/api` to :4173, so run the server too.
 - `npm run build` — writes `dist/`. `npm run preview` serves `dist/` with no API (board shows "offline");
   it also uses port 4173, so stop the server first.
+- `npm run build:public` — GitHub Pages app (base `/momentum-board/`, local-only, PWA) into `dist-public/`, then
+  checks it for private data. `npm run preview:public` serves it on http://localhost:4174/momentum-board/.
 - `npm run sync` — one-way read of `../career-ops` into `public/` (and `dist/`). A Windows scheduled task runs
   `scripts/run-sync.cmd` daily at 10:30 and logs to `sync.log`.
 - `npm test` — Node's built-in runner on `tests/*.test.mjs` (fake "Example Co" data). No linter.
@@ -27,6 +29,8 @@ Full picture: `docs/STATE.md`.
 - `src/boardBackup.js` — whole-board export/import. `tests/` — Node tests.
 - `src/config.js` — personal settings from `momentum.config.json` (gitignored; template `momentum.config.example.json`,
   fake values). Injected into the browser by `vite.config.js` (no paths); restart dev after editing.
+- `pwa/` — public-build assets only (manifest, icons from `npm run icons`); `src/pwa.js` + SW written by `vite.config.js`.
+  `src/demo.js` — Example Co cards shown (never saved) while a public board is empty.
 - `.githooks/pre-push` — secret/personal-data scan of pushed commits (enable: `git config core.hooksPath .githooks`).
 - `scripts/` — career-ops sync. `public/` — feed, CV PDFs, reports written by the sync (personal).
 - `data/` — server state + 5 rolling backups (gitignored). `.backup/<date>-<topic>/` — copies taken before big changes.

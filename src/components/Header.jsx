@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { SyncBadge } from './SyncUi.jsx';
 import Icon from './Icon.jsx';
 
+/* global __PUBLIC__ */
 const THEMES = [
   ['system', 'Auto'],
   ['light', 'Light'],
@@ -148,7 +149,8 @@ export default function Header({
       </div>
 
       <div className="header-actions">
-        <SyncBadge sync={sync} />
+        {/* The public build has no server, so nothing to show here. */}
+        {!__PUBLIC__ && <SyncBadge sync={sync} />}
         <DisplayMenu
           prefs={prefs}
           onTheme={onTheme}

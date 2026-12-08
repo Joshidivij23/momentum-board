@@ -78,6 +78,9 @@ export function SampleNote() {
  * Phase 2: photo -> Claude chat -> paste the reply -> review. Nothing is uploaded from here: the photo you
  * pick is only shown on this page (kept in memory, gone on reload) so you can compare while reviewing.
  */
+/* global __PUBLIC__ */
+const PHOTO_API = __PUBLIC__ ? null : '/api/read-photo';
+
 export default function PhotoImport({ photo, setPhoto, onRows }) {
   const [reply, setReply] = useState('');
   const [msg, setMsg] = useState('');
@@ -97,11 +100,13 @@ export default function PhotoImport({ photo, setPhoto, onRows }) {
   const prompt = photoPrompt(glossary);
 
   // Phase 3: can the server read photos for us? (needs a key in .env, and only works on the PC itself)
+  // The public build (GitHub Pages) has no server: only the copy-to-Claude-chat steps are shown there.
   const [reader, setReader] = useState(null);
   const [reading, setReading] = useState(false);
   useEffect(() => {
     let live = true;
-    fetch('/api/read-photo', { cache: 'no-store' })
+    if (!PHOTO_API) return undefined;
+    fetch(PHOTO_API, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => live && setReader(d))
       .catch(() => live && setReader(null));
@@ -121,7 +126,7 @@ export default function PhotoImport({ photo, setPhoto, onRows }) {
       } catch {
         throw new Error('This browser could not open that photo (iPhone HEIC photos often cannot be read here). Try a JPEG or a screenshot of it.');
       }
-      const r = await fetch('/api/read-photo', {
+      const r = await fetch(PHOTO_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ image, mediaType: 'image/jpeg', glossary }),

@@ -86,8 +86,16 @@ function withJdFlags(feed) {
 
 const FEED_CHECK_MS = 5 * 60 * 1000;
 
+/* global __PUBLIC__ */
+// Public build (GitHub Pages): no career-ops feed at all, only the postings you add yourself.
+const IS_PUBLIC = typeof __PUBLIC__ !== 'undefined' && __PUBLIC__;
+const NO_FEED = { feed: { jobs: [], generatedAt: new Date(0).toISOString(), answers: null, local: true }, error: false, refresh: null, checking: false, checkedAt: null };
+const useNoFeed = () => NO_FEED;
+
+export const useCareerOpsFeed = IS_PUBLIC ? useNoFeed : useFeedFile;
+
 /** Loads the feed on open, when the tab becomes visible again, every 5 minutes while visible, and on refresh(). */
-export function useCareerOpsFeed() {
+function useFeedFile() {
   const [feed, setFeed] = useState(null);
   const [error, setError] = useState(false);
   const [checking, setChecking] = useState(false);

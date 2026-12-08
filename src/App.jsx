@@ -47,6 +47,8 @@ import {
   prunePreImport,
   readImport,
 } from './boardBackup.js';
+import { demoCards, isDemo as isDemoCard, showDemo } from './demo.js';
+import { registerServiceWorker } from './pwa.js';
 
 const BACKUP_KEY = 'momentum-board/v1-backup-2026-10-30'; // full copy taken once, before the demo cards were removed
 const COMPLETE_ANIM_MS = 450;
@@ -69,7 +71,9 @@ function takeHandoff() {
     return null;
   }
 }
-const handoff = takeHandoff();
+/* global __PUBLIC__ */
+// The public build (GitHub Pages) takes no hand-off: Job Bot only runs on this PC.
+const handoff = __PUBLIC__ ? null : takeHandoff();
 
 /** "Role @ Company" -> "Role" for short messages. */
 const splitRole = (title) => {
@@ -82,6 +86,10 @@ export default function App() {
   const { cards, completed } = data;
   const progress = data.progress ?? []; // points for real steps (queued, applied, interviewing...), see PROGRESS
   const now = useNow(60_000);
+  // Public build: Example Co cards are drawn while the board is empty. They are never saved (src/demo.js), so the
+  // first real add or import makes them disappear and export/merge never sees them.
+  const demoOn = __PUBLIC__ && showDemo(data);
+  const shownCards = demoOn ? demoCards(now) : cards;
 
   const [editing, setEditing] = useState(null); // { card } | { column } | null
   const [applyingId, setApplyingId] = useState(null);
@@ -117,6 +125,12 @@ export default function App() {
     setToast({ message, action, id: uid() });
     toastTimer.current = setTimeout(() => setToast(null), action ? 7000 : 3200);
   }, []);
+
+  // Public build: offline support; a new version waits until you tap Reload (src/pwa.js).
+  useEffect(() => {
+    if (!__PUBLIC__) return;
+    registerServiceWorker((apply) => showToast('A new version is ready.', { label: 'Reload', icon: 'refresh', run: apply }));
+  }, [showToast]);
 
   /* ---------- progress points ---------- */
 
@@ -336,6 +350,9 @@ export default function App() {
 
   /** Title click: career-ops roles open the assisted-apply panel, everything else the card editor. */
   const openCard = (card) => (card.co ? setApplyingId(card.id) : setEditing({ card }));
+  // Example cards can't be opened, moved, done or deleted: they aren't on the board.
+  const demoNotice = () => showToast('This is an example card. Add your own and the examples go away.');
+  const demoGuard = (fn) => (cardOrId, ...rest) => (isDemoCard(cardOrId) ? demoNotice() : fn(cardOrId, ...rest));
 
   // Postings rows aren't cards; this puts one on the board (Queue or Applied). Board only, never career-ops.
   const onBoardKeys = new Set(
@@ -499,11 +516,11 @@ export default function App() {
       p.id === 'deadlines'
         ? cards.filter((c) => c.column === 'deadlines').length + deadlinesSoon
         : p.column
-        ? cards.filter((c) => c.column === p.column).length
+        ? shownCards.filter((c) => c.column === p.column).length
         : p.feed
           ? feedCount(p.feed)
           : p.id === 'board'
-            ? cards.length
+            ? shownCards.length
             : null,
     ])
   );
@@ -513,7 +530,7 @@ export default function App() {
   // Queue page defaults to best match (career-ops score, else the title estimate); "My order" keeps drag order.
   const cardFit = (c) => (c.co ? fitOf(c.co).score : c.score != null ? c.score / 20 : -1);
   const columnCards = (id) => {
-    const list = cards.filter((c) => c.column === id);
+    const list = shownCards.filter((c) => c.column === id);
     if (page !== 'queue' || (prefs.queueSort ?? 'best') !== 'best') return list;
     return list.sort((a, b) => cardFit(b) - cardFit(a));
   };
@@ -627,16 +644,19 @@ export default function App() {
                 <Icon name={pageDef.id} size={24} /> {pageDef.title}
               </h2>
             )}
+            {demoOn && (page === 'home' || page === 'board' || pageDef.column) && (
+              <p className="muted page-intro">Example cards. Add your own, or import a board file, and they go away.</p>
+            )}
 
             {page === 'home' && (
               <HomePage
-                cards={cards}
+                cards={shownCards}
                 now={now}
                 feed={coFeed}
                 onBoard={onBoardKeys}
                 dismissed={dismissed}
-                onOpen={openCard}
-                onAction={cardAction}
+                onOpen={demoGuard(openCard)}
+                onAction={demoGuard(cardAction)}
                 onAdd={addFromFeed}
                 onGo={go}
                 deadlines={deadlines}
@@ -708,14 +728,19 @@ export default function App() {
                     spotlightId={spotlightId}
                     completingIds={completingIds}
                     onAdd={() => setEditing({ column: col.id })}
-                    onOpen={openCard}
-                    onEdit={(card) => setEditing({ card })}
-                    onDelete={deleteCard}
-                    onComplete={completeCard}
-                    onMove={(id, to) => moveCard(id, to, id)}
-                    onAction={cardAction}
+                    onOpen={demoGuard(openCard)}
+                    onEdit={demoGuard((card) => setEditing({ card }))}
+                    onDelete={demoGuard(deleteCard)}
+                    onComplete={demoGuard(completeCard)}
+                    onMove={demoGuard((id, to) => moveCard(id, to, id))}
+                    onAction={demoGuard(cardAction)}
                     onDismissSpotlight={() => setSpotlightId(null)}
                     {...dragHandlers}
+                    onDrop={(id, column, beforeId) => {
+                      if (!isDemoCard(id)) return dragHandlers.onDrop(id, column, beforeId);
+                      dragHandlers.onDragEnd();
+                      demoNotice();
+                    }}
                   />
                 ))}
               </section>
@@ -771,7 +796,7 @@ export default function App() {
                 setToast(null);
               }}
             >
-              <Icon name="undo" size={16} />
+              <Icon name={toast.action.icon ?? 'undo'} size={16} />
               {toast.action.label}
             </button>
           )}

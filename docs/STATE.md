@@ -1,6 +1,6 @@
 # Momentum Board — state of the project
 
-Last updated: 2026-12-07 (session 4: local git repo started; first commit 953af3d on main, no remote).
+Last updated: 2026-12-07 (session 5: public build mode + PWA for GitHub Pages; built and checked, not deployed, not committed).
 
 ## Architecture
 
@@ -59,6 +59,11 @@ no state library. Local git repo on `main` (no remote yet); pre-push hook enable
   checks, ET→CT, .ics export, JSON backup/restore; "This week" strip on Home.
 - Photo import: guided copy-to-Claude-chat flow, and direct reading on this PC when `.env` has a key.
 - Multi-device sync over the home Wi-Fi; light/dark/system theme; reduced motion.
+- Public build (`npm run build:public`, for your GitHub Pages site at /momentum-board/): local-only board (no
+  server code in the bundle), no career-ops feed, no photo reading (copy-to-chat steps only), no Job Bot hand-off,
+  fake default settings; PWA manifest + iOS tags + hand-written offline service worker; Example Co demo cards
+  drawn only while the board is empty (never saved, so export/merge never see them). A check script fails the
+  build if CVs, reports, the feed, server routes, the SDK, your config values or blocklisted words appear.
 - Whole-board export/import (header settings menu → "Your data"): JSON file with header `app`, `schema_version` 1,
   `exported_at`; review screen with counts and what would be removed; Merge (keeps original `updatedAt`) or
   Replace (type REPLACE); pre-import copy in localStorage and Undo. Works with no server.
@@ -79,6 +84,9 @@ no state library. Local git repo on `main` (no remote yet); pre-push hook enable
 - Personal values live in a gitignored config, not in code, so the repo can go public. Career-ops'
   profile still wins for pay floor/target and max years when it has them; the config fills in when it doesn't.
   The browser bundle gets only browser-needed settings (never the paths).
+- Public build: separate assets folder (`pwa/`) so `public/` (CVs, reports, feed) is never copied; `__PUBLIC__`
+  switches hooks at module level so the server code is tree-shaken out; SW cache names start with
+  `momentum-board-` (all Pages sites of one user share an origin); updates wait for a tap on "Reload".
 - Import Merge uses `setData(…, { stamp: false })` so imported records keep their own times; Replace is stamped
   as a new change on purpose, so it also replaces the server and linked devices (warned on screen).
 
@@ -89,8 +97,10 @@ no state library. Local git repo on `main` (no remote yet); pre-push hook enable
   embedded/robotics-flavoured (`src/jdScore.js`).
 - Pre-push hook: enabled; tested on a throwaway branch (fake key blocked, clean range passed), not yet on a real
   `git push`. Blocklist holds the feed companies only so far.
+- Public build not yet tried on a phone or deployed. Offline/install only work over https (Pages) or localhost.
+  iOS: home-screen app storage may be separate from Safari tabs [unsure]; move boards with export/import.
 - Server has no login; safe only on a trusted home network.
-- Tests cover `boardBackup.js` and `config.js`; no linter, no CI. `urlKey()` is duplicated in `careerOps.js`
+- Tests cover `boardBackup.js`, `config.js` and `demo.js`; no linter, no CI. `urlKey()` is duplicated in `careerOps.js`
   and the sync script (must match).
 - Export/import not yet tried in a real browser or on a phone. Undo lives only in the 7 s toast; after that, the
   pre-import copy in localStorage must be restored by hand. Files over 5 MB are refused.
@@ -105,8 +115,10 @@ no state library. Local git repo on `main` (no remote yet); pre-push hook enable
   Restore: Deadlines page → "Restore from a file".
 
 ## Next steps
-1. Add your personal words (name, email, phone, username, university, city) to `.git/info/blocklist`; then decide on a remote.
-2. Decide what to do about photo reading vs. "free tools only" (keep, make optional, or remove).
-3. Try export → import (Merge and Replace, then Undo) on the PC and on the phone; add a "restore a pre-import copy" link.
-4. Add a few Node tests for `syncMerge.js`, `deadlines.js`, `postingRules.js`.
-5. Public-release prep: auth or local-only mode; build without the personal config; generic skill list.
+1. Preview the public build on the PC (Chrome DevTools > Application), then plan the Pages deploy
+   (GitHub Actions + remote: needs approval).
+2. Add your personal words (name, email, phone, username, university, city) to `.git/info/blocklist`; then decide on a remote.
+3. Decide what to do about photo reading vs. "free tools only" (keep, make optional, or remove).
+4. Try export → import (Merge and Replace, then Undo) on the PC and on the phone; add a "restore a pre-import copy" link.
+5. Add a few Node tests for `syncMerge.js`, `deadlines.js`, `postingRules.js`.
+6. Public-release prep: auth or local-only mode; build without the personal config; generic skill list.

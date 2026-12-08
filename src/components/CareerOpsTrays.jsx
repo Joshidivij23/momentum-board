@@ -160,13 +160,16 @@ export default function CareerOpsList({
     );
   }
   const synced = new Date(feed.generatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  const local = !!feed.local; // public build: no career-ops feed, only postings you add
 
   if (kind === 'skipped') {
     const rejected = feed.jobs.filter((j) => j.status === 'skipped' && !onBoard?.has(j.key)).sort(byNewest);
     const mine = feed.jobs.filter((j) => j.status === 'pending' && dismissed?.[j.key] && !onBoard?.has(j.key));
     return (
       <section className="co-list">
-        <p className="muted page-intro">Postings you skipped, and hard rejects from career-ops. Synced {synced}.</p>
+        <p className="muted page-intro">
+          {local ? 'Postings you skipped.' : `Postings you skipped, and hard rejects from career-ops. Synced ${synced}.`}
+        </p>
         <h3 className="co-subhead">Skipped by you ({mine.length})</h3>
         {mine.length === 0 ? (
           <p className="empty">Nothing skipped. Use Skip (or s) on Postings to hide roles you don't want.</p>
@@ -177,8 +180,8 @@ export default function CareerOpsList({
             ))}
           </ul>
         )}
-        <h3 className="co-subhead">Hard rejects from career-ops ({rejected.length})</h3>
-        {rejected.length === 0 ? (
+        {!local && <h3 className="co-subhead">Hard rejects from career-ops ({rejected.length})</h3>}
+        {local ? null : rejected.length === 0 ? (
           <p className="empty">None.</p>
         ) : (
           <ul>
@@ -223,8 +226,10 @@ export default function CareerOpsList({
     <section className="co-list">
       <p className="muted page-intro">
         Queue a role, mark it applied, or skip it. Scores read the full job description against your CV (click one
-        for the breakdown); "est." means no description was available. Synced {synced}
-        {newCount > 0 && ` · ${newCount} new in the last ${NEW_DAYS} days`}.
+        for the breakdown); "est." means no description was available.
+        {!local && ` Synced ${synced}`}
+        {newCount > 0 && ` · ${newCount} new in the last ${NEW_DAYS} days`}
+        {!local && '.'}
       </p>
       <div className="sort-toggle" role="group" aria-label="Sort postings">
         <span className="muted">Sort:</span>
@@ -260,8 +265,8 @@ export default function CareerOpsList({
           rows(mine)
         )}
       </div>
-      <h3 className="co-subhead">From career-ops ({scanned.length})</h3>
-      {scanned.length === 0 ? (
+      {!local && <h3 className="co-subhead">From career-ops ({scanned.length})</h3>}
+      {local ? null : scanned.length === 0 ? (
         <p className="empty">No postings waiting. New ones arrive with the daily scan.</p>
       ) : (
         rows(scanned)
