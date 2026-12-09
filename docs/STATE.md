@@ -1,6 +1,6 @@
 # Momentum Board — state of the project
 
-Last updated: 2026-12-09 (session 8: phone wheel restyled: dark frosted overlay, round centre, cleaner bubbles; tests + public build pass; not on a phone yet; not committed).
+Last updated: 2026-12-09 (session 8: phone wheel restyled: dark frosted overlay, round centre, cleaner bubbles; tests + public build pass; not on a phone yet; committed in b47faa5, not pushed).
 
 ## Architecture
 
