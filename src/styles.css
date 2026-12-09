@@ -3214,3 +3214,284 @@ label.dl-check {
 .photo-glossary textarea {
   width: 100%;
 }
+
+/* ---------- phone nav: glass bubble + page wheel (under 640px only; see PhoneNav.jsx) ---------- */
+
+.phone-nav-bubble,
+.nav-overlay {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  /* The sidebar strip is replaced by the floating bubble below 640px (unchanged above). */
+  .sidebar {
+    display: none;
+  }
+
+  .glass {
+    background: color-mix(in srgb, var(--panel) 58%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+    box-shadow: 0 8px 32px rgba(12, 14, 20, 0.16), inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  }
+
+  /* No blur available: a more solid fill so text stays readable. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background: color-mix(in srgb, var(--panel) 94%, transparent);
+    }
+  }
+
+  .phone-nav-bubble {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--s-200) + env(safe-area-inset-bottom, 0px));
+    z-index: 35;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-75);
+    min-height: 48px;
+    max-width: calc(100vw - 2 * var(--s-200));
+    padding: 0 var(--s-150) 0 var(--s-200);
+    border-radius: 999px;
+    color: var(--text);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    transform: translateX(-50%);
+  }
+
+  .phone-nav-bubble .icon:first-child {
+    color: var(--accent);
+  }
+
+  .phone-nav-bubble .count {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .phone-nav-caret {
+    transform: rotate(180deg);
+    color: var(--muted);
+  }
+
+  /* Room for the bubble under the last card, and the toast sits above it. */
+  .layout {
+    padding-bottom: calc(var(--s-600) + 64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .toast {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .nav-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: var(--s-300);
+    padding: var(--s-200);
+    /* Always dark (both themes): heavy frost so nothing behind is readable; white text stays AA. */
+    --wheel-accent: #9aa8ff;
+    --wheel-line: rgba(255, 255, 255, 0.14);
+    color-scheme: dark;
+    background: rgba(10, 12, 18, 0.78);
+    backdrop-filter: blur(28px) saturate(1.4);
+    -webkit-backdrop-filter: blur(28px) saturate(1.4);
+    animation: fade-in var(--base) var(--ease);
+    touch-action: none;
+  }
+
+  /* No blur available: a near-solid fill instead. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .nav-overlay {
+      background: rgba(10, 12, 18, 0.96);
+    }
+  }
+
+  /* A true circle: equal width and height, ~80% of the screen width, at most 340px (src/wheel.js). */
+  .nav-wheel {
+    --d: min(80vw, 340px);
+    --item: 64px;
+    --r: calc(var(--d) / 2 - var(--item) / 2);
+    position: relative;
+    width: var(--d);
+    height: var(--d);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    animation: wheel-in var(--slow) var(--ease);
+  }
+
+  .nav-ring {
+    position: absolute;
+    inset: 0;
+    transform: rotate(var(--spin, 0deg));
+    will-change: transform;
+  }
+
+  /* Each bubble sits on the ring at its own angle, then turns back so its text stays upright. */
+  .nav-bubble {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--item);
+    height: var(--item);
+    margin: calc(var(--item) / -2) 0 0 calc(var(--item) / -2);
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 2px;
+    padding: 0 4px;
+    border-radius: 50%;
+    color: rgba(255, 255, 255, 0.9);
+    transform: rotate(var(--a)) translateY(calc(-1 * var(--r))) rotate(calc(-1 * var(--a) - var(--spin, 0deg)));
+    transition: box-shadow var(--fast) var(--ease), background var(--fast) var(--ease);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* One dark-glass style for every bubble on the wheel (beats the light .glass used by the trigger). */
+  .nav-bubble.glass {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--wheel-line);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.28);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .nav-bubble-name {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 11px;
+    line-height: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* Sits in the bubble's own top-right corner, inside its 64px box, so it never meets a neighbour. */
+  .nav-bubble-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #2a2d38;
+    color: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--wheel-line);
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  /* The page you're on: an accent tint and filled icon. */
+  .nav-bubble.glass.is-current {
+    background: color-mix(in srgb, var(--wheel-accent) 22%, transparent);
+    color: var(--wheel-accent);
+  }
+
+  .nav-bubble.is-current .nav-bubble-count {
+    background: var(--wheel-accent);
+    border-color: var(--wheel-accent);
+    color: #0c0e14;
+  }
+
+  /* The bubble at the top of the wheel: a thin accent ring and soft glow. */
+  .nav-bubble.glass.is-top {
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 0 0 1.5px var(--wheel-accent), 0 0 24px color-mix(in srgb, var(--wheel-accent) 35%, transparent);
+  }
+
+  .nav-bubble:focus-visible,
+  .nav-wheel-centre:focus-visible {
+    outline: 2px solid var(--wheel-accent);
+    outline-offset: 3px;
+  }
+
+  /* A true circle in the middle: icon, name, count. */
+  .nav-wheel-centre {
+    --c: calc(var(--d) - 2 * var(--item) - 32px);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 6px;
+    width: var(--c);
+    height: var(--c);
+    aspect-ratio: 1;
+    padding: var(--s-100);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.35);
+    color: #fff;
+    text-align: center;
+    transform: translate(-50%, -50%);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nav-wheel-centre .icon {
+    color: var(--wheel-accent);
+  }
+
+  .nav-wheel-centre strong {
+    font-size: 17px;
+    line-height: 1.2;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  .nav-wheel-centre-count {
+    min-width: 28px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 12px;
+    line-height: 22px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Pinned to the bottom, clear of the wheel and the home indicator. */
+  .nav-overlay-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--s-300) + env(safe-area-inset-bottom, 0px));
+    margin: 0;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 13px;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  /* Reduced motion: no zoom, just a short fade for the overlay. */
+  :root[data-motion='reduce'] .nav-overlay {
+    animation: fade-in var(--fast) linear !important;
+  }
+
+  :root[data-motion='reduce'] .nav-wheel {
+    animation: none !important;
+  }
+}
+
+@keyframes wheel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) rotate(-8deg);
+  }
+}

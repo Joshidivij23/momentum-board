@@ -22,6 +22,7 @@ import Burst from './components/Burst.jsx';
 import ApplyPanel from './components/ApplyPanel.jsx';
 import CareerOpsList from './components/CareerOpsTrays.jsx';
 import Sidebar from './components/Sidebar.jsx';
+import PhoneNav from './components/PhoneNav.jsx';
 import HomePage from './components/HomePage.jsx';
 import { PAGES, usePage } from './pages.js';
 import {
@@ -636,6 +637,8 @@ export default function App() {
 
       <div className="shell">
         <Sidebar page={page} counts={pageCounts} onGo={go} />
+        {/* Under 640px the sidebar is hidden and this floating bubble + wheel takes its place. */}
+        <PhoneNav page={page} counts={pageCounts} onGo={go} />
 
         <main className={`layout ${showLog && !logBelow ? '' : 'no-log'}`}>
           <div className="page">

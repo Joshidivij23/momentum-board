@@ -1,6 +1,6 @@
 # Momentum Board — state of the project
 
-Last updated: 2026-12-07 (session 6: GitHub Pages deploy workflow added; not pushed, no remote yet).
+Last updated: 2026-12-09 (session 8: phone wheel restyled: dark frosted overlay, round centre, cleaner bubbles; tests + public build pass; not on a phone yet; not committed).
 
 ## Architecture
 
@@ -58,6 +58,11 @@ no state library. Local git repo on `main` (no remote yet); pre-push hook enable
 - Deadlines planner: paste box, import box, review table, Today / Next 7 days, weekly repeats, duplicate
   checks, ET→CT, .ics export, JSON backup/restore; "This week" strip on Home.
 - Photo import: guided copy-to-Claude-chat flow, and direct reading on this PC when `.env` has a key.
+- Phone nav (under 640px; sidebar unchanged above): one floating glass bubble with the current page, opening a
+  spinnable wheel of all pages (drag, flick with momentum, settles on an item; tap to go; tap outside, swipe down
+  or Escape to close). `src/components/PhoneNav.jsx`, geometry/motion in `src/wheel.js` (tested 360–430px).
+  Look: always-dark frosted overlay (28px blur, solid fallback), round centre (icon, name, count), one dark-glass
+  bubble style, count badge inside each bubble's corner, accent glow = top item, accent tint = current page.
 - Multi-device sync over the home Wi-Fi; light/dark/system theme; reduced motion.
 - Public build (`npm run build:public`, for your GitHub Pages site at /momentum-board/): local-only board (no
   server code in the bundle), no career-ops feed, no photo reading (copy-to-chat steps only), no Job Bot hand-off,
@@ -99,6 +104,9 @@ no state library. Local git repo on `main` (no remote yet); pre-push hook enable
   embedded/robotics-flavoured (`src/jdScore.js`).
 - Pre-push hook: enabled; tested on a throwaway branch (fake key blocked, clean range passed), not yet on a real
   `git push`. Blocklist holds the feed companies only so far.
+- Phone wheel not yet tried on a real phone (only Node tests + render check). Bubbles show short names
+  (Interview, Offers, All); the full name of the top item is shown in the middle. Restyle (session 8) only checked
+  by build and tests, not visually; backup of the previous look in `.backup/2026-12-09-phone-nav-look/`.
 - Public build not yet tried on a phone or deployed. Offline/install only work over https (Pages) or localhost.
   iOS: home-screen app storage may be separate from Safari tabs [unsure]; move boards with export/import.
 - Server has no login; safe only on a trusted home network.
