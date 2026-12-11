@@ -1,6 +1,6 @@
 # Momentum Board — state of the project
 
-Last updated: 2026-12-11 (session 12: pill fix, card swipe and trishul icon committed locally, not pushed; tests + public build pass; not on a phone yet).
+Last updated: 2026-12-11 (session 13: blank-page fix for the Pages app and server auto-start at login; tests + public build pass).
 
 ## Architecture
 
@@ -77,6 +77,10 @@ no state library. Local git repo on `main` (remote `origin`); pre-push hook enab
   builds (`appIcons` in vite.config.js copies it into `dist/icons` for this PC's build), as the header logo and the
   favicon; `apple-mobile-web-app-title` "Momentum". Old bolt icons in `.backup/2026-12-09-trishul-icon/`.
   iOS caches Home Screen icons: remove and re-add the shortcut. No favicon in `npm run dev`.
+- Server auto-start: Windows task "Momentum board server" runs `scripts/run-server.cmd` hidden at login (conhost --headless),
+  restarts it 10 s after a crash, logs to `server.log`. It doesn't build: run `npm run build` after code changes, and restart
+  the task after `server/` changes. Don't also run `npm run serve` (same port). The iPhone Home Screen app uses this LAN server,
+  so a blank page there usually means the server was not running.
 - Multi-device sync over the home Wi-Fi; light/dark/system theme; reduced motion.
 - Public build (`npm run build:public`, for your GitHub Pages site at /momentum-board/): local-only board (no
   server code in the bundle), no career-ops feed, no photo reading (copy-to-chat steps only), no Job Bot hand-off,
@@ -127,7 +131,11 @@ no state library. Local git repo on `main` (remote `origin`); pre-push hook enab
   left edge triggers Safari's back gesture (can't be stopped by the page). "Mark done" in the Edit sheet completes the
   saved card: unsaved edits in the sheet are dropped. Swipe is touch/pen only (a mouse in a narrow window can't swipe).
   No swipe on Postings rows yet (they aren't cards; Skip exists there as a button).
-- Public build not yet tried on a phone or deployed. Offline/install only work over https (Pages) or localhost.
+- Blank white page on the iPhone after the ff090b7 deploy: the phone uses the LAN app and the server was not running
+  (now auto-started). While looking, a separate Pages bug was reproduced in Chrome: a stale index.html pointing to deleted JS.
+  Fixed: the service worker serves its own saved HTML, installs past the browser
+  cache and rejects mixed versions; index.html shows a Reload message if the JS fails (`tests/serviceWorker.test.mjs`).
+- Public build is deployed. Offline/install only work over https (Pages) or localhost.
   iOS: home-screen app storage may be separate from Safari tabs [unsure]; move boards with export/import.
 - Server has no login; safe only on a trusted home network.
 - Tests cover `boardBackup.js`, `config.js` and `demo.js`; no linter, no CI. `urlKey()` is duplicated in `careerOps.js`
