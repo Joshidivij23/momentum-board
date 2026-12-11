@@ -25,3 +25,18 @@ export default function Hero({ now, children }) {
     </section>
   );
 }
+
+/** Every other page's opening card: big title, one line about the page, and how many items it holds. */
+export function PageHero({ page, count }) {
+  return (
+    <section className="hero page-hero">
+      <div>
+        <h2 className="hero-hello">
+          <strong>{page.title}</strong>
+        </h2>
+        <p className="hero-sub">{page.sub}</p>
+      </div>
+      {count != null && <span className="hero-count">{count}</span>}
+    </section>
+  );
+}

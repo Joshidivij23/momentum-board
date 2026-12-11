@@ -362,10 +362,13 @@ function AddPanel({ onRows, onBackup, onRestoreFile, photo, setPhoto }) {
 
 /* ---------- lists ---------- */
 
+const SOON_MS = 2 * 864e5;
+
 function OccRow({ o, now, onDone, onUndone, onEdit, onOpenCard, onSkip, gentle }) {
   const dl = o.deadline;
   const weekly = dl.recurrence?.freq === 'weekly';
   const isCard = !!o.card;
+  const soon = !o.done && !o.overdue && o.at - now < SOON_MS;
   return (
     <li className={`dl-row ${o.done ? 'is-done' : ''} ${o.overdue ? 'is-overdue' : ''}`}>
       {isCard ? (
@@ -398,7 +401,7 @@ function OccRow({ o, now, onDone, onUndone, onEdit, onOpenCard, onSkip, gentle }
           {dl.status === 'doing' && !o.done && <span className="dl-doing">doing</span>}
         </div>
       </div>
-      <span className="dl-when">{softCountdown(o, now)}</span>
+      <span className={`dl-when ${soon ? 'is-soon' : ''}`}>{softCountdown(o, now)}</span>
       {gentle && !isCard && (
         <div className="dl-gentle">
           <span className="muted">Reschedule or done?</span>

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { fitOf, freshnessTitle } from '../careerOps.js';
-import { FitBadge, FlagChip } from './Badges.jsx';
+import { FitBadge, FlagChip, ScoreBar } from './Badges.jsx';
 import Icon from './Icon.jsx';
+import { usePhone } from './Swipeable.jsx';
 import AddPosting from './AddPosting.jsx';
 
 const NEW_DAYS = 2;
@@ -36,6 +37,7 @@ export function SkeletonRows({ count = 4 }) {
 }
 
 export function PostingRow({ job, isNew, onAdd, onSkip, onRestore, onRemove, onEdit, children }) {
+  const phone = usePhone();
   // Shortcuts while the row has focus: o/Enter open posting, q queue, a applied, s skip.
   const onKeyDown = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -54,7 +56,13 @@ export function PostingRow({ job, isNew, onAdd, onSkip, onRestore, onRemove, onE
       <div className="co-row-main">
         <div className="co-row-title">
           {isNew && <span className="new-chip">New</span>}
-          <strong>{job.title}</strong>
+          {phone ? (
+            <a className="co-link" href={job.url} target="_blank" rel="noreferrer">
+              <strong>{job.title}</strong>
+            </a>
+          ) : (
+            <strong>{job.title}</strong>
+          )}
           {job.company && <span className="muted"> @ {job.company}</span>}
           {job.source === 'you' && <span className="mine-chip">Added by you</span>}
         </div>
@@ -68,45 +76,104 @@ export function PostingRow({ job, isNew, onAdd, onSkip, onRestore, onRemove, onE
             <FlagChip key={f.id} flag={f} suffix={f.askRecruiter ? ': ask recruiter first' : ''} />
           ))}
         </div>
+        <ScoreBar job={job} />
         {children}
       </div>
-      <div className="co-row-actions">
-        <a className="link-btn" href={job.url} target="_blank" rel="noreferrer">
-          Open
-          <Icon name="external" size={14} />
-        </a>
-        {onAdd && (
-          <>
-            <button className="btn" onClick={() => onAdd(job, 'ideas')} title="Add to Queue (q)">
-              Add to Queue
+      {phone ? (
+        <PhoneActions {...{ job, onAdd, onSkip, onRestore, onRemove, onEdit }} />
+      ) : (
+        <div className="co-row-actions">
+          <a className="link-btn" href={job.url} target="_blank" rel="noreferrer">
+            Open
+            <Icon name="external" size={14} />
+          </a>
+          {onAdd && (
+            <>
+              <button className="btn" onClick={() => onAdd(job, 'ideas')} title="Add to Queue (q)">
+                Add to Queue
+              </button>
+              <button className="btn btn-quiet" onClick={() => onAdd(job, 'applied')} title="Mark applied (a)">
+                Applied
+              </button>
+            </>
+          )}
+          {onEdit && job.source === 'you' && (
+            <button className="link-btn muted" onClick={() => onEdit(job)} title="Edit, or paste the job description">
+              {job.description ? 'Edit' : '+ Description'}
             </button>
-            <button className="btn btn-quiet" onClick={() => onAdd(job, 'applied')} title="Mark applied (a)">
-              Applied
+          )}
+          {onSkip && (
+            <button className="link-btn muted" onClick={() => onSkip(job)} title="Hide from Postings (s)">
+              Skip
             </button>
-          </>
-        )}
-        {onEdit && job.source === 'you' && (
-          <button className="link-btn muted" onClick={() => onEdit(job)} title="Edit, or paste the job description">
-            {job.description ? 'Edit' : '+ Description'}
-          </button>
-        )}
-        {onSkip && (
-          <button className="link-btn muted" onClick={() => onSkip(job)} title="Hide from Postings (s)">
-            Skip
-          </button>
-        )}
-        {onRestore && (
-          <button className="btn btn-quiet" onClick={() => onRestore(job)}>
-            Restore
-          </button>
-        )}
-        {onRemove && job.source === 'you' && (
-          <button className="link-btn muted" onClick={() => onRemove(job)} title="Delete this posting you added">
-            Delete
-          </button>
-        )}
-      </div>
+          )}
+          {onRestore && (
+            <button className="btn btn-next" onClick={() => onRestore(job)}>
+              Restore
+            </button>
+          )}
+          {onRemove && job.source === 'you' && (
+            <button className="link-btn muted" onClick={() => onRemove(job)} title="Delete this posting you added">
+              Delete
+            </button>
+          )}
+        </div>
+      )}
     </li>
+  );
+}
+
+/** A posting's buttons on phones: Queue (or Restore) and Skip, with the rest in the ⋯ menu. */
+function PhoneActions({ job, onAdd, onSkip, onRestore, onRemove, onEdit }) {
+  const mine = job.source === 'you';
+  return (
+    <div className="co-row-actions">
+      {onAdd && (
+        <button className="btn btn-next" onClick={() => onAdd(job, 'ideas')}>
+          <Icon name="plus" size={16} />
+          Queue
+        </button>
+      )}
+      {onRestore && (
+        <button className="btn btn-next" onClick={() => onRestore(job)}>
+          Restore
+        </button>
+      )}
+      {onSkip && (
+        <button className="btn btn-quiet" onClick={() => onSkip(job)}>
+          Skip
+        </button>
+      )}
+      <details className="more-menu">
+        <summary className="icon-btn" aria-label="More actions">
+          <Icon name="more" size={20} weight="bold" />
+        </summary>
+        <div className="more-menu-list" onClick={(e) => e.currentTarget.parentElement.removeAttribute('open')}>
+          <button onClick={() => window.open(job.url, '_blank', 'noreferrer')}>
+            <Icon name="external" size={16} />
+            Open posting
+          </button>
+          {onAdd && (
+            <button onClick={() => onAdd(job, 'applied')}>
+              <Icon name="applied" size={16} />
+              Mark applied
+            </button>
+          )}
+          {onEdit && mine && (
+            <button onClick={() => onEdit(job)}>
+              <Icon name="edit" size={16} />
+              {job.description ? 'Edit' : 'Add description'}
+            </button>
+          )}
+          {onRemove && mine && (
+            <button className="danger" onClick={() => onRemove(job)}>
+              <Icon name="trash" size={16} />
+              Delete
+            </button>
+          )}
+        </div>
+      </details>
+    </div>
   );
 }
 
@@ -233,14 +300,16 @@ export default function CareerOpsList({
       </p>
       <div className="sort-toggle" role="group" aria-label="Sort postings">
         <span className="muted">Sort:</span>
-        {[
-          ['newest', 'Newest'],
-          ['best', 'Best match'],
-        ].map(([v, label]) => (
-          <button key={v} className="btn btn-quiet" aria-pressed={sort === v} onClick={() => onSort(v)}>
-            {label}
-          </button>
-        ))}
+        <span className="pill-switch">
+          {[
+            ['newest', 'Newest'],
+            ['best', 'Best match'],
+          ].map(([v, label]) => (
+            <button key={v} className="btn btn-quiet" aria-pressed={sort === v} onClick={() => onSort(v)}>
+              {label}
+            </button>
+          ))}
+        </span>
         {onRefresh && (
           <button
             className="btn btn-quiet"

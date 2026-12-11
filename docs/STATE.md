@@ -133,6 +133,11 @@ no state library. Local git repo on `main` (remote `origin`); pre-push hook enab
   `Header.jsx`; name from `displayName` in momentum.config.json), then This week and Top 5 as separate cards. Phones: round +
   beside the page pill, Move inside the card's ⋯ menu, swipe left says "Move to Closed", one-time swipe hint
   (`prefs.swipeHintSeen`). Left out: bottom tab bar.
+- Full design pass (2026-12-11, tested on the iPhone): every page opens with a hero
+  (`PageHero` in Hero.jsx; Home keeps the bright gradient), section labels instead of nested grey boxes, light next-step pills,
+  gradient score bars (`ScoreBar`; dashed when estimated), postings and deadlines as cards, All stacks its columns on phones.
+  The page pill, +, wheel and toasts share dark glass with a gradient edge. A spin that lands on another page opens it
+  after 300 ms (`OPEN_DELAY_MS` in PhoneNav.jsx). Swipe animations slowed to 245/355 ms.
 - Wheel text showing through (2026-12-11): the minifier dropped `backdrop-filter` when a `-webkit-` copy came after it.
   Fixed, not committed: plain property only, overlay 95% dark. Not yet checked on the iPhone.
 - Card swipe (sessions 9-10) not yet tried on a real iPhone. A swipe that starts at the screen's

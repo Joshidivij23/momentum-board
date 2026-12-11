@@ -1,6 +1,6 @@
 import { formatAge, formatDue } from '../lib.js';
 import { fitOf } from '../careerOps.js';
-import { FitBadge, TypeChip } from './Badges.jsx';
+import { FitBadge, ScoreBar, TypeChip } from './Badges.jsx';
 import { PostingRow, SkeletonRows, isNewJob, newestPostings } from './CareerOpsTrays.jsx';
 import { splitTitle } from './Card.jsx';
 import Icon from './Icon.jsx';
@@ -75,8 +75,9 @@ function Row({ card, now, why, action, swipe, n }) {
             </span>
           )}
         </div>
+        {card.co && <ScoreBar job={card.co} />}
       </div>
-      <button className="btn" onClick={action.run}>
+      <button className="btn btn-next" onClick={action.run}>
         {action.icon && <Icon name={action.icon} size={16} />}
         {action.label}
       </button>

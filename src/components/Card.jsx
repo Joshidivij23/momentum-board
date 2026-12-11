@@ -1,7 +1,7 @@
 import { memo, useRef } from 'react';
 import { COLUMNS, TYPES, ageEnergy, ageStyle, ageTier, formatAge, formatDue } from '../lib.js';
 import { cleanTitle, freshnessTitle, isBlocker } from '../careerOps.js';
-import { FitBadge, TypeChip } from './Badges.jsx';
+import { FitBadge, ScoreBar, TypeChip } from './Badges.jsx';
 import Icon from './Icon.jsx';
 import Swipeable, { usePhone } from './Swipeable.jsx';
 
@@ -49,9 +49,9 @@ export function nextAction(card) {
   switch (card.column) {
     case 'ideas':
       if (card.co?.cvFile && !card.cvOpenedAt) return { id: 'cv', icon: 'cv', label: 'Open CV' };
-      return isJob ? { id: 'applied', icon: 'applied', label: 'Mark applied' } : DONE;
+      return isJob ? { id: 'applied', icon: 'applied', label: 'Applied' } : DONE;
     case 'applied':
-      return { id: 'follow-up', icon: 'follow-up', label: 'Add follow-up' };
+      return { id: 'follow-up', icon: 'follow-up', label: 'Follow up' };
     case 'follow-up':
       return isJob ? { id: 'followed', icon: 'check', label: 'Followed up' } : DONE;
     default:
@@ -200,6 +200,8 @@ function Card({
           </span>
         )}
       </div>
+
+      {card.co ? <ScoreBar job={card.co} /> : card.score != null && <ScoreBar score={card.score} max={100} />}
 
       <div className="card-actions">
         {next.id === 'cv' ? (

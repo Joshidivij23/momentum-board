@@ -11,8 +11,8 @@ import Icon from './Icon.jsx';
  */
 
 const PHONE = '(max-width: 639px)';
-const SPRING_MS = 260; // spring back when let go before the commit point
-const SLIDE_MS = 180; // slide off before Done / Close runs
+const SPRING_MS = 355; // spring back when let go before the commit point
+const SLIDE_MS = 245; // slide off before Done / Close runs
 const VELOCITY_WINDOW_MS = 100;
 const RESET_MS = 600; // if the item is still here after its action (e.g. an example card), bring it back
 const SPRING = 'cubic-bezier(0.34, 1.3, 0.64, 1)'; // small overshoot

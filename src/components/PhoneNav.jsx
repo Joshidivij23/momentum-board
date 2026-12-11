@@ -6,7 +6,7 @@ import Icon from './Icon.jsx';
 /**
  * Phone nav (screens under 640px; the sidebar is hidden there by CSS). One floating glass bubble shows the
  * current page, with a round + (new card) beside it; tapping the bubble opens a wheel of every page. Drag to spin (a flick coasts, then settles with one
- * item at the top), tap a bubble to go there. Tap outside, swipe down outside, or Escape closes it.
+ * item at the top, which then opens by itself), or tap a bubble to go there. Tap outside, swipe down outside, or Escape closes it.
  * Reduced motion: the wheel follows your finger but doesn't coast or animate, and the overlay only fades.
  */
 
@@ -16,6 +16,8 @@ const SHORT = { interviewing: 'Interview', offers: 'Offers', board: 'All' };
 const TAP_SLOP = 6; // px of movement before a touch counts as a drag
 const SWIPE_CLOSE = 60; // px down on the backdrop to close
 const VELOCITY_WINDOW_MS = 100;
+const OPEN_DELAY_MS = 300; // after a spin lands, before that page opens
+const LANDED_DEG = 2; // close enough to the top to count as landed (the last bit of the glide is very slow)
 
 const reducedMotion = () => document.documentElement.dataset.motion === 'reduce';
 
@@ -54,7 +56,7 @@ export default function PhoneNav({ page, counts, onGo, onAdd }) {
           {counts[current.id] != null && <span className="count">{counts[current.id]}</span>}
           <Icon name="caret-down" size={14} className="phone-nav-caret" />
         </button>
-        <button className="phone-add" aria-label="New card" onClick={onAdd}>
+        <button className="phone-add glass" aria-label="New card" onClick={onAdd}>
           <Icon name="plus" size={22} weight="bold" />
         </button>
       </div>
@@ -80,6 +82,7 @@ function NavWheel({ page, counts, onGo, onClose }) {
   const wheelRef = useRef(null);
   const dialogRef = useRef(null);
   const anim = useRef(0);
+  const openTimer = useRef(0);
   const drag = useRef(null); // { id, x, y, lastAngle, moved, samples: [{t, spin}] }
   const dragged = useRef(false);
   const backdrop = useRef(null);
@@ -92,16 +95,28 @@ function NavWheel({ page, counts, onGo, onClose }) {
     setTop((prev) => (prev === t ? prev : t));
   };
 
-  const stop = () => cancelAnimationFrame(anim.current);
+  /** Stop gliding, and don't open a page that was about to open. */
+  const stop = () => {
+    cancelAnimationFrame(anim.current);
+    clearTimeout(openTimer.current);
+  };
 
-  /** Ease to `target` (exponential decay); instant with reduced motion. */
-  const glide = (target) => {
+  /** Ease to `target` (exponential decay), calling `landed` once it's there; instant with reduced motion. */
+  const glide = (target, landed) => {
     stop();
-    if (reducedMotion()) return apply(target);
+    if (reducedMotion()) {
+      apply(target);
+      landed?.();
+      return;
+    }
     const from = spinRef.current;
     const t0 = performance.now();
     const frame = (now) => {
       const v = decay(from, target, now - t0);
+      if (landed && Math.abs(target - v) < LANDED_DEG) {
+        landed();
+        landed = null;
+      }
       if (Math.abs(target - v) < 0.05) return apply(target);
       apply(v);
       anim.current = requestAnimationFrame(frame);
@@ -171,7 +186,13 @@ function NavWheel({ page, counts, onGo, onClose }) {
     const last = d.samples[d.samples.length - 1];
     const dt = last.t - first.t;
     const velocity = dt > 0 && performance.now() - last.t < 80 ? (last.spin - first.spin) / dt : 0;
-    glide(reducedMotion() ? snapSpin(N, spinRef.current) : releaseTarget(N, spinRef.current, velocity));
+    const target = reducedMotion() ? snapSpin(N, spinRef.current) : releaseTarget(N, spinRef.current, velocity);
+    const landedOn = PAGES[topIndex(N, target)].id;
+    const open = () => {
+      openTimer.current = setTimeout(() => onGo(landedOn), OPEN_DELAY_MS);
+    };
+    // Landing back on the page you're on, or a touch the system took away, opens nothing.
+    glide(target, e.type === 'pointerup' && landedOn !== page ? open : undefined);
   };
 
   /* ---------- closing: tap outside, swipe down outside, Escape ---------- */
@@ -253,7 +274,7 @@ function NavWheel({ page, counts, onGo, onClose }) {
           {topCount != null && <span className="nav-wheel-centre-count">{topCount}</span>}
         </button>
       </div>
-      <p className="nav-overlay-hint">Drag to spin · tap outside to close</p>
+      <p className="nav-overlay-hint">Spin to a page or tap it · tap outside to close</p>
     </div>
   );
 }

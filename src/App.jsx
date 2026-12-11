@@ -15,7 +15,7 @@ import {
 import { removeLocal, useBoardState, writeLocalOnce } from './storage.js';
 import { SyncChoice } from './components/SyncUi.jsx';
 import Header, { Stats } from './components/Header.jsx';
-import Hero from './components/Hero.jsx';
+import Hero, { PageHero } from './components/Hero.jsx';
 import Column from './components/Column.jsx';
 import MomentumLog from './components/MomentumLog.jsx';
 import CardModal from './components/CardModal.jsx';
@@ -677,13 +677,8 @@ export default function App() {
         <PhoneNav page={page} counts={pageCounts} onGo={go} onAdd={addCard} />
 
         <main className={`layout ${showLog && !logBelow ? '' : 'no-log'}`}>
-          <div className="page">
-            {page !== 'home' && (
-              <h2 className="page-title">
-                <Icon name={pageDef.id} size={24} /> {pageDef.title}
-              </h2>
-            )}
-            {page === 'home' && <Hero now={now}>{stats}</Hero>}
+          <div className={`page page-${page}`}>
+            {page === 'home' ? <Hero now={now}>{stats}</Hero> : <PageHero page={pageDef} count={pageCounts[page]} />}
             {demoOn && (page === 'home' || page === 'board' || pageDef.column) && (
               <p className="muted page-intro">Example cards. Add your own, or import a board file, and they go away.</p>
             )}
@@ -751,19 +746,21 @@ export default function App() {
             {page === 'queue' && (
               <div className="sort-toggle" role="group" aria-label="Sort Queue">
                 <span className="muted">Sort:</span>
-                {[
-                  ['best', 'Best match'],
-                  ['manual', 'My order'],
-                ].map(([v, label]) => (
-                  <button
-                    key={v}
-                    className="btn btn-quiet"
-                    aria-pressed={(prefs.queueSort ?? 'best') === v}
-                    onClick={() => setPref('queueSort', v)}
-                  >
-                    {label}
-                  </button>
-                ))}
+                <span className="pill-switch">
+                  {[
+                    ['best', 'Best match'],
+                    ['manual', 'My order'],
+                  ].map(([v, label]) => (
+                    <button
+                      key={v}
+                      className="btn btn-quiet"
+                      aria-pressed={(prefs.queueSort ?? 'best') === v}
+                      onClick={() => setPref('queueSort', v)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </span>
               </div>
             )}
 

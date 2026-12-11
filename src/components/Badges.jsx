@@ -68,6 +68,17 @@ export function TypeChip({ type }) {
   );
 }
 
+/** The score as a thin bar under the badge that gives the number; dashed and grey when it's only an estimate. */
+export function ScoreBar({ job, score, max = 5 }) {
+  const fit = job ? fitOf(job) : { score, est: false };
+  const pct = Math.max(0, Math.min(100, (Number(fit.score) / max) * 100)) || 0;
+  return (
+    <span className={`score-bar ${fit.est ? 'est' : ''}`} aria-hidden="true">
+      <span style={{ width: `${pct}%` }} />
+    </span>
+  );
+}
+
 /** Red only for real blockers (export control, no sponsorship, 5+ yrs); neutral otherwise. */
 export function FlagChip({ flag, suffix = '' }) {
   return (
