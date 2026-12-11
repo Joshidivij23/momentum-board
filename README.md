@@ -8,11 +8,9 @@ A phone-first job-search board that works offline and can sync across devices.
 
 ![Demo: spinning the page dial to Deadlines, then swiping a card to close it and undoing](docs/demo.gif)
 
-<!-- Screenshots: add these files to docs/screenshots/, then delete this line and the closing marker below.
 | Home | Dial | Swipe | Deadlines |
 |---|---|---|---|
-| ![Home page with the week and top five cards](docs/screenshots/home.png) | ![Page dial with labels on an arc](docs/screenshots/dial.png) | ![Swiping a card to mark it done](docs/screenshots/swipe.gif) | ![Deadlines page](docs/screenshots/deadlines.png) |
--->
+| ![Home page with points and the week ahead](docs/screenshots/home.png) | ![Page dial with labels on an arc](docs/screenshots/dial.png) | ![Swiping a card to mark it done](docs/screenshots/swipe.png) | ![Deadlines page](docs/screenshots/deadlines.png) |
 
 ## What this is
 
