@@ -3251,14 +3251,29 @@ label.dl-check {
     display: inline-flex;
     align-items: center;
     gap: var(--s-75);
+    /* max-content: with left: 50% a fixed box would otherwise shrink to half the screen and clip its icons. */
+    width: max-content;
     min-height: 48px;
     max-width: calc(100vw - 2 * var(--s-200));
-    padding: 0 var(--s-150) 0 var(--s-200);
+    padding: 0 18px;
     border-radius: 999px;
     color: var(--text);
     font-size: var(--text-sm);
     font-weight: 600;
+    white-space: nowrap;
     transform: translateX(-50%);
+  }
+
+  .phone-nav-bubble > * {
+    flex-shrink: 0;
+  }
+
+  /* Only the label gives way (with …) if the pill ever hits the screen edges. */
+  .phone-nav-bubble > span:not(.count) {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .phone-nav-bubble .icon:first-child {
