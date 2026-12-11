@@ -1,12 +1,12 @@
 # Momentum Board — state of the project
 
-Last updated: 2026-12-09 (session 8: phone wheel restyled: dark frosted overlay, round centre, cleaner bubbles; tests + public build pass; not on a phone yet; committed in b47faa5, not pushed).
+Last updated: 2026-12-11 (session 12: pill fix, card swipe and trishul icon committed locally, not pushed; tests + public build pass; not on a phone yet).
 
 ## Architecture
 
 **Stack:** React 19, Vite 8 (`@vitejs/plugin-react`), Geist font, Phosphor icons. Server: Node built-ins only
 (`node:http`), plus `@anthropic-ai/sdk` for photo reading. Plain JS/JSX, no TypeScript, no router library,
-no state library. Local git repo on `main` (no remote yet); pre-push hook enabled via core.hooksPath.
+no state library. Local git repo on `main` (remote `origin`); pre-push hook enabled via core.hooksPath.
 
 **Where state lives**
 - Board state (one JSON object): `cards`, `completed`, `progress`, `myPostings`, `deadlines`, maps `coSeen`
@@ -63,6 +63,20 @@ no state library. Local git repo on `main` (no remote yet); pre-push hook enable
   or Escape to close). `src/components/PhoneNav.jsx`, geometry/motion in `src/wheel.js` (tested 360–430px).
   Look: always-dark frosted overlay (28px blur, solid fallback), round centre (icon, name, count), one dark-glass
   bubble style, count badge inside each bubble's corner, accent glow = top item, accent tint = current page.
+- Phone card swipe (under 640px): right = Done (same `completeCard`, points, burst; toast with Undo via
+  `undoCompletion`), left = Close (same as the PC's `s` key: move to Offers/Closed, +10 pts; Undo moves it back and
+  takes the points back). Locks to sideways only after 10px so vertical scroll works; commits past 40% of the width,
+  else springs back; label pops at the threshold; reduced motion = no spring/slide. "Mark done" button in the Edit
+  card sheet (phones only). Rules in `src/swipe.js` (tested). Desktop unchanged (no Undo toast on PC Done).
+  Session 10: one shared wrapper `src/components/Swipeable.jsx` for board cards and Home "Top 5" rows; dragging
+  writes translate3d straight to the DOM once per frame (no React re-render); spring back 260ms, slide off 200ms;
+  emerald / slate gradients, label fades and grows with the drag, icon pops at 40%. Phone toast = dark frosted
+  pill above the nav bubble, hides after 5 s with a slide-out (desktop toast timing unchanged).
+- App icon (session 11): white-to-silver trishul with a damru knot on black, drawn by `scripts/make-icons.mjs`
+  (Node only; one shape → `pwa/icons/icon.svg` + apple-touch 180, 192, 512, maskable 512, favicon 32). Used in both
+  builds (`appIcons` in vite.config.js copies it into `dist/icons` for this PC's build), as the header logo and the
+  favicon; `apple-mobile-web-app-title` "Momentum". Old bolt icons in `.backup/2026-12-09-trishul-icon/`.
+  iOS caches Home Screen icons: remove and re-add the shortcut. No favicon in `npm run dev`.
 - Multi-device sync over the home Wi-Fi; light/dark/system theme; reduced motion.
 - Public build (`npm run build:public`, for your GitHub Pages site at /momentum-board/): local-only board (no
   server code in the bundle), no career-ops feed, no photo reading (copy-to-chat steps only), no Job Bot hand-off,
@@ -107,6 +121,12 @@ no state library. Local git repo on `main` (no remote yet); pre-push hook enable
 - Phone wheel not yet tried on a real phone (only Node tests + render check). Bubbles show short names
   (Interview, Offers, All); the full name of the top item is shown in the middle. Restyle (session 8) only checked
   by build and tests, not visually; backup of the previous look in `.backup/2026-12-09-phone-nav-look/`.
+  Page pill: icons clipped on a real iPhone (fixed box with left: 50% shrank to half the screen); fixed with
+  width: max-content + 18px side padding, label truncates first. Not yet re-checked on the phone.
+- Card swipe (sessions 9-10) not yet tried on a real iPhone. A swipe that starts at the screen's
+  left edge triggers Safari's back gesture (can't be stopped by the page). "Mark done" in the Edit sheet completes the
+  saved card: unsaved edits in the sheet are dropped. Swipe is touch/pen only (a mouse in a narrow window can't swipe).
+  No swipe on Postings rows yet (they aren't cards; Skip exists there as a button).
 - Public build not yet tried on a phone or deployed. Offline/install only work over https (Pages) or localhost.
   iOS: home-screen app storage may be separate from Safari tabs [unsure]; move boards with export/import.
 - Server has no login; safe only on a trusted home network.
@@ -125,7 +145,7 @@ no state library. Local git repo on `main` (no remote yet); pre-push hook enable
   Restore: Deadlines page → "Restore from a file".
 
 ## Next steps
-1. Create the GitHub repo, set Pages source to GitHub Actions, add the remote and push (the user runs these).
+1. Create the GitHub repo, set Pages source to GitHub Actions, add the remote and push (the user runs these). (Remote added and `main` pushed; Pages source not checked.)
    Then check the Actions run and the live site on the phone.
 2. Add your personal words (name, email, phone, username, university, city) to `.git/info/blocklist`; then decide on a remote.
 3. Decide what to do about photo reading vs. "free tools only" (keep, make optional, or remove).
