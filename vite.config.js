@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { loadConfigFile } from './scripts/loadConfig.mjs';
@@ -22,6 +23,32 @@ const listFiles = (dir) =>
     .filter((d) => d.isFile())
     .map((d) => relative(dir, join(d.parentPath ?? d.path, d.name)).replaceAll('\\', '/'));
 
+const ICON_DIR = fileURLToPath(new URL('pwa/icons/', import.meta.url));
+
+/**
+ * The app icon (pwa/icons, drawn by `npm run icons`) in both builds: favicon, Home Screen icon and name.
+ * The public build already copies pwa/; this PC's build gets its own copy in dist/icons.
+ */
+function appIcons(base, copy) {
+  return {
+    name: 'momentum-app-icons',
+    apply: 'build',
+    transformIndexHtml: () =>
+      [
+        ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}icons/icon.svg` }],
+        ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: `${base}icons/favicon-32.png` }],
+        ['link', { rel: 'apple-touch-icon', href: `${base}icons/apple-touch-icon.png` }],
+        ['meta', { name: 'apple-mobile-web-app-title', content: 'Momentum' }],
+      ].map(([tag, attrs]) => ({ tag, attrs, injectTo: 'head' })),
+    generateBundle() {
+      if (!copy) return;
+      for (const file of readdirSync(ICON_DIR)) {
+        this.emitFile({ type: 'asset', fileName: `icons/${file}`, source: readFileSync(join(ICON_DIR, file)) });
+      }
+    },
+  };
+}
+
 /** Writes sw.js (offline cache) with the exact list of built files, and adds the manifest + iOS tags to index.html. */
 function publicPwa() {
   let outDir;
@@ -34,12 +61,10 @@ function publicPwa() {
     transformIndexHtml() {
       const tags = [
         ['link', { rel: 'manifest', href: `${PUBLIC_BASE}manifest.webmanifest` }],
-        ['link', { rel: 'apple-touch-icon', href: `${PUBLIC_BASE}icons/apple-touch-icon.png` }],
         ['meta', { name: 'theme-color', content: '#4a5bd4' }],
         ['meta', { name: 'mobile-web-app-capable', content: 'yes' }],
         ['meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }],
         ['meta', { name: 'apple-mobile-web-app-status-bar-style', content: 'default' }],
-        ['meta', { name: 'apple-mobile-web-app-title', content: 'Momentum' }],
       ];
       return tags.map(([tag, attrs]) => ({ tag, attrs, injectTo: 'head' }));
     },
@@ -101,7 +126,7 @@ export default defineConfig(({ mode }) => {
     base: isPublic ? PUBLIC_BASE : '/',
     publicDir: isPublic ? 'pwa' : 'public',
     build: { outDir: isPublic ? 'dist-public' : 'dist', emptyOutDir: true },
-    plugins: isPublic ? [react(), publicPwa()] : [react()],
+    plugins: isPublic ? [react(), appIcons(PUBLIC_BASE, false), publicPwa()] : [react(), appIcons('/', true)],
     define: {
       __PUBLIC__: JSON.stringify(isPublic),
       // Your settings (paths left out) for this PC's build; the public build gets only the fake defaults.

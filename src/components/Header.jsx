@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { SyncBadge } from './SyncUi.jsx';
 import Icon from './Icon.jsx';
+import trishul from '../../pwa/icons/icon.svg'; // the app icon (scripts/make-icons.mjs)
 
 /* global __PUBLIC__ */
 const THEMES = [
@@ -98,7 +99,7 @@ export default function Header({
     <header className="header">
       <div className="brand">
         <span className="brand-icon" aria-hidden="true">
-          <Icon name="brand" size={20} weight="fill" />
+          <img src={trishul} alt="" width="36" height="36" />
         </span>
         <div>
           <h1>Momentum Board</h1>

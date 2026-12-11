@@ -382,14 +382,21 @@ kbd {
   flex-shrink: 0;
 }
 
+/* The trishul app icon (pwa/icons/icon.svg), rounded like a Home Screen icon. */
 .brand-icon {
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
+  overflow: hidden;
   border-radius: var(--r-lg);
-  background: var(--accent);
-  color: var(--accent-text);
+  background: #000;
+}
+
+.brand-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .brand h1 {
