@@ -12,6 +12,30 @@
         const reduce = p.reduceMotion ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
         document.documentElement.dataset.motion = reduce ? 'reduce' : 'full';
       } catch {}
+
+      // If the app's JS can't load, say so instead of leaving a blank page. Reload drops the offline copy
+      // (service worker) first, so it fetches the current version; saved boards (localStorage) are not touched.
+      window.addEventListener(
+        'error',
+        (e) => {
+          if (e.target.tagName !== 'SCRIPT') return;
+          const show = () => {
+            const root = document.getElementById('root');
+            root.innerHTML =
+              '<main style="padding:80px 24px;text-align:center;font-family:system-ui"><p>Momentum Board couldn’t load. Your board is still saved on this device.</p><button style="padding:12px 24px;font:inherit">Reload</button></main>';
+            root.querySelector('button').onclick = async () => {
+              try {
+                const reg = await navigator.serviceWorker?.getRegistration();
+                await reg?.unregister();
+              } catch {}
+              location.reload();
+            };
+          };
+          if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show);
+          else show();
+        },
+        true
+      );
     </script>
   </head>
   <body>
