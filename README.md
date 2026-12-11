@@ -6,6 +6,8 @@ A phone-first job-search board that works offline and can sync across devices.
 
 **[Live demo](https://joshidivij23.github.io/momentum-board/)**: no sign-up needed. It opens with made-up example cards, and anything you add stays in your browser.
 
+![Demo: spinning the page dial to Deadlines, then swiping a card to close it and undoing](docs/demo.gif)
+
 <!-- Screenshots: add these files to docs/screenshots/, then delete this line and the closing marker below.
 | Home | Dial | Swipe | Deadlines |
 |---|---|---|---|
