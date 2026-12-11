@@ -65,8 +65,8 @@ no state library. Local git repo on `main` (remote `origin`); pre-push hook enab
   bubble style, count badge inside each bubble's corner, accent glow = top item, accent tint = current page.
 - Phone card swipe (under 640px): right = Done (same `completeCard`, points, burst; toast with Undo via
   `undoCompletion`), left = Close (same as the PC's `s` key: move to Offers/Closed, +10 pts; Undo moves it back and
-  takes the points back). Locks to sideways only after 10px so vertical scroll works; commits past 40% of the width,
-  else springs back; label pops at the threshold; reduced motion = no spring/slide. "Mark done" button in the Edit
+  takes the points back). Locks to sideways after 6px (then scrolling is blocked, so Safari can't cancel it); commits past 28% of the
+  width or on a flick (flicking back cancels), else springs back; label pops at the threshold; reduced motion = no spring/slide. "Mark done" button in the Edit
   card sheet (phones only). Rules in `src/swipe.js` (tested). Desktop unchanged (no Undo toast on PC Done).
   Session 10: one shared wrapper `src/components/Swipeable.jsx` for board cards and Home "Top 5" rows; dragging
   writes translate3d straight to the DOM once per frame (no React re-render); spring back 260ms, slide off 200ms;

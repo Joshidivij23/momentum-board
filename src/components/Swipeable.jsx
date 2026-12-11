@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { lockAxis, swipeOffset, swipeProgress, swipeResult } from '../swipe.js';
+import { AXIS_SLOP, lockAxis, swipeOffset, swipeProgress, swipeResult } from '../swipe.js';
 import Icon from './Icon.jsx';
 
 /**
  * Phone swipe (under 640px) around a board card or a Home row: right = Done, left = Move to Closed (rules in src/swipe.js).
  * Its last child is the part that moves. While dragging, styles are written straight to the DOM once per frame
  * (no React re-render), so it keeps up with the finger. Touch and pen only; a mostly vertical move stays a scroll.
+ * Once a touch is a sideways swipe, a non-passive touchmove stops Safari from starting a scroll, which would cancel it.
  * Reduced motion: no spring or slide, the card just returns or the action runs.
  */
 
 const PHONE = '(max-width: 639px)';
 const SPRING_MS = 260; // spring back when let go before the commit point
-const SLIDE_MS = 200; // slide off before Done / Close runs
+const SLIDE_MS = 180; // slide off before Done / Close runs
+const VELOCITY_WINDOW_MS = 100;
 const RESET_MS = 600; // if the item is still here after its action (e.g. an example card), bring it back
 const SPRING = 'cubic-bezier(0.34, 1.3, 0.64, 1)'; // small overshoot
 const SLIDE = 'cubic-bezier(0.4, 0, 1, 1)';
@@ -32,7 +34,8 @@ export function usePhone() {
 
 export default function Swipeable({ as: Tag = 'div', className = '', canClose = true, disabled = false, onDone, onClose, children }) {
   const root = useRef(null);
-  const gesture = useRef(null); // { id, x, y, axis, width, offset }
+  const gesture = useRef(null); // { id, x, y, axis, width, offset, samples: [{ t, x }] }
+  const committing = useRef(false); // sliding off to run Done/Close: no new swipe until that's over
   const frame = useRef(0);
   const timers = useRef([]);
   const swiped = useRef(false); // swallows the click that ends a swipe
@@ -45,6 +48,30 @@ export default function Swipeable({ as: Tag = 'div', className = '', canClose = 
     []
   );
 
+  // React's touchmove listeners are passive, so this one is added by hand.
+  useEffect(() => {
+    const el = root.current;
+    const onTouchMove = (e) => {
+      const g = gesture.current;
+      if (!g) return;
+      if (!g.axis && e.touches.length > 1) {
+        gesture.current = null; // a pinch
+        return;
+      }
+      lock(g, e.touches[0].clientX, e.touches[0].clientY);
+      if (g.axis === 'x' && e.cancelable) e.preventDefault();
+    };
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => el.removeEventListener('touchmove', onTouchMove);
+  }, []);
+
+  /** Decide swipe or scroll once; a swipe then starts from here, so the card doesn't jump by the slop. */
+  const lock = (g, x, y) => {
+    if (g.axis) return;
+    g.axis = lockAxis(x - g.x, y - g.y);
+    if (g.axis === 'x') g.x += Math.sign(x - g.x) * AXIS_SLOP;
+  };
+
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
 
   /** One frame: where the item sits, which colour shows, how strong the label is, and whether it would commit. */
@@ -53,9 +80,12 @@ export default function Swipeable({ as: Tag = 'div', className = '', canClose = 
     const item = el?.lastElementChild;
     if (!item) return;
     item.style.transform = x ? `translate3d(${x}px, 0, 0)` : '';
-    el.dataset.dir = x > 0 ? 'done' : x < 0 ? 'close' : '';
-    el.style.setProperty('--p', swipeProgress(x, width).toFixed(3));
-    el.classList.toggle('armed', swipeResult(x, width) !== null);
+    // Only touch what changed, and keep --p off the card itself, so a frame never restyles the whole card.
+    const dir = x > 0 ? 'done' : x < 0 ? 'close' : '';
+    if (el.dataset.dir !== dir) el.dataset.dir = dir;
+    el.firstElementChild.style.setProperty('--p', swipeProgress(x, width).toFixed(3));
+    const armed = swipeResult(x, width) !== null;
+    if (el.classList.contains('armed') !== armed) el.classList.toggle('armed', armed);
   };
 
   /** Animate to `x` over `ms` with `ease`, then run `then` (instant with reduced motion). */
@@ -80,24 +110,35 @@ export default function Swipeable({ as: Tag = 'div', className = '', canClose = 
   /** Run Done/Close after the slide; if the item is still on screen afterwards, spring it back. */
   const commit = (action, width) => {
     const x = action === 'done' ? width : -width;
+    committing.current = true;
     settle(x, width, SLIDE_MS, SLIDE, () => {
       if (action === 'done') onDone(root.current?.getBoundingClientRect());
       else onClose();
-      later(() => root.current && settle(0, width, SPRING_MS, SPRING), RESET_MS);
+      later(() => {
+        committing.current = false;
+        if (root.current) settle(0, width, SPRING_MS, SPRING);
+      }, RESET_MS);
     });
   };
 
   const handlers = {
     onPointerDown: (e) => {
       if (disabled || e.pointerType === 'mouse' || e.target.closest('select, input, textarea, details[open]')) return;
-      if (root.current.classList.contains('settling')) return;
-      gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null, width: root.current.offsetWidth, offset: 0 };
+      if (!e.isPrimary || committing.current) return; // extra fingers never take over
+      // Touched while springing back: start again from rest.
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+      if (root.current.classList.contains('settling')) {
+        root.current.classList.remove('settling');
+        paint(0, root.current.offsetWidth);
+      }
+      gesture.current = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: null, width: root.current.offsetWidth, offset: 0, samples: [] };
       swiped.current = false;
     },
     onPointerMove: (e) => {
       const g = gesture.current;
       if (!g || g.id !== e.pointerId) return;
-      g.axis ??= lockAxis(e.clientX - g.x, e.clientY - g.y);
+      lock(g, e.clientX, e.clientY);
       if (g.axis === 'y') {
         gesture.current = null; // a scroll: leave it to the browser
         return;
@@ -109,6 +150,9 @@ export default function Swipeable({ as: Tag = 'div', className = '', canClose = 
         root.current.setPointerCapture?.(e.pointerId);
       }
       g.offset = swipeOffset(e.clientX - g.x, g.width, { left: canClose });
+      const now = performance.now();
+      g.samples.push({ t: now, x: e.clientX });
+      while (g.samples.length > 2 && now - g.samples[0].t > VELOCITY_WINDOW_MS) g.samples.shift();
       if (!frame.current) {
         frame.current = requestAnimationFrame(() => {
           frame.current = 0;
@@ -121,7 +165,10 @@ export default function Swipeable({ as: Tag = 'div', className = '', canClose = 
       if (!g || g.id !== e.pointerId) return;
       gesture.current = null;
       if (g.axis !== 'x') return;
-      const result = e.type === 'pointerup' ? swipeResult(g.offset, g.width) : null;
+      const [first, last] = [g.samples[0], g.samples.at(-1)];
+      const dt = last ? last.t - first.t : 0;
+      const velocity = dt > 0 && performance.now() - last.t < VELOCITY_WINDOW_MS ? (last.x - first.x) / dt : 0;
+      const result = e.type === 'pointerup' ? swipeResult(g.offset, g.width, velocity) : null;
       if (result) commit(result, g.width);
       else settle(0, g.width, SPRING_MS, SPRING);
     },

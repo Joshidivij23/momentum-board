@@ -235,7 +235,8 @@ export default function App() {
   /* ---------- completion + gamification ---------- */
 
   // `undo` (phone swipe and the phone "Mark done" button): the toast gets an Undo for this completion.
-  const completeCard = (id, rect, { undo = false } = {}) => {
+  // `instant` (swipe): the card has already slid off, so there's no finishing animation to wait for.
+  const completeCard = (id, rect, { undo = false, instant = false } = {}) => {
     const card = cards.find((c) => c.id === id);
     if (!card || completingIds.includes(id)) return;
     const entryId = uid();
@@ -268,7 +269,7 @@ export default function App() {
             : null;
       if (undo) showToast(message ?? `✓ Done · +${score.total} pts`, { label: 'Undo', run: () => undoCompletion(entryId) });
       else if (message) showToast(message);
-    }, COMPLETE_ANIM_MS);
+    }, instant ? 0 : COMPLETE_ANIM_MS);
   };
 
   // Phone swipe-left: the PC's `s` key (move to Offers/Closed), plus an Undo that also takes back its points.

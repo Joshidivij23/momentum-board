@@ -25,6 +25,9 @@ export default function Column({
   onDrop,
 }) {
   const listRef = useRef(null);
+  // Cards aren't redrawn on every change (see Card.jsx), so their handlers look up the current ones here.
+  const live = useRef();
+  live.current = { onOpen, onEdit, onDelete, onComplete, onCloseCard, onMove, onAction, onDismissSpotlight, onDragStart, onDragEnd };
   const isTarget = dropHint?.column === column.id;
 
   // The first card whose vertical midpoint is below the cursor is the one we insert before.
@@ -74,16 +77,16 @@ export default function Column({
               spotlight={spotlightId === card.id}
               completing={completingIds.includes(card.id)}
               dragging={draggingId === card.id}
-              onOpen={() => onOpen(card)}
-              onEdit={() => onEdit(card)}
-              onDelete={() => onDelete(card.id)}
-              onComplete={(rect, opts) => onComplete(card.id, rect, opts)}
-              onCloseCard={() => onCloseCard(card.id)}
-              onMove={(to) => onMove(card.id, to)}
-              onAction={(id) => onAction(card, id)}
-              onDismissSpotlight={onDismissSpotlight}
-              onDragStart={() => onDragStart(card.id)}
-              onDragEnd={onDragEnd}
+              onOpen={() => live.current.onOpen(card)}
+              onEdit={() => live.current.onEdit(card)}
+              onDelete={() => live.current.onDelete(card.id)}
+              onComplete={(rect, opts) => live.current.onComplete(card.id, rect, opts)}
+              onCloseCard={() => live.current.onCloseCard(card.id)}
+              onMove={(to) => live.current.onMove(card.id, to)}
+              onAction={(id) => live.current.onAction(card, id)}
+              onDismissSpotlight={() => live.current.onDismissSpotlight()}
+              onDragStart={() => live.current.onDragStart(card.id)}
+              onDragEnd={() => live.current.onDragEnd()}
             />
           </div>
         ))}

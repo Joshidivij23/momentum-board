@@ -1,13 +1,16 @@
 /**
  * Swipe rules for phone cards (src/components/Card.jsx, under 640px): right = Done, left = Close.
  * A touch counts as a swipe only once it has moved AXIS_SLOP px and more sideways than up/down, so vertical
- * scrolling still works. Letting go past COMMIT_SHARE of the card's width commits; otherwise it springs back.
+ * scrolling still works. Letting go past COMMIT_SHARE of the card's width, or after a quick flick, commits;
+ * otherwise (or after flicking back) it springs back.
  *
  * Plain ESM with no imports so Node tests can load it directly.
  */
 
-export const AXIS_SLOP = 10; // px before a touch is treated as either a swipe or a scroll
-export const COMMIT_SHARE = 0.4;
+export const AXIS_SLOP = 6; // px before a touch is treated as a swipe or a scroll (under Safari's own ~10px scroll start)
+export const COMMIT_SHARE = 0.28;
+export const FLICK_SPEED = 0.5; // px per ms
+export const FLICK_MIN = 30; // px a flick must have moved the card
 
 /** 'x' (swipe), 'y' (scroll) or null (not moved far enough to tell yet). */
 export function lockAxis(dx, dy, slop = AXIS_SLOP) {
@@ -21,9 +24,13 @@ export function swipeOffset(dx, width, { left = true, right = true } = {}) {
   return Math.max(-width, Math.min(width, dx));
 }
 
-/** 'done' (right), 'close' (left) or null (spring back) for an offset on a card `width` px wide. */
-export function swipeResult(offset, width, share = COMMIT_SHARE) {
-  if (!(width > 0) || Math.abs(offset) < width * share) return null;
+/** 'done' (right), 'close' (left) or null (spring back) for an offset on a card `width` px wide; `velocity` in px/ms. */
+export function swipeResult(offset, width, velocity = 0) {
+  if (!(width > 0)) return null;
+  const speed = velocity * Math.sign(offset); // positive = still moving outwards
+  if (speed <= -FLICK_SPEED) return null; // flicked back: changed your mind
+  const flicked = speed >= FLICK_SPEED && Math.abs(offset) >= FLICK_MIN;
+  if (!flicked && Math.abs(offset) < width * COMMIT_SHARE) return null;
   return offset > 0 ? 'done' : 'close';
 }
 

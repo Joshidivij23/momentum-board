@@ -144,7 +144,7 @@ export default function HomePage({
                 now={now}
                 why={c.column === 'deadlines' ? 'Deadline' : `In queue ${formatAge(now - c.createdAt)}`}
                 action={applyAction(c)}
-                swipe={{ onDone: (r) => onComplete(c.id, r, { undo: true }), onClose: () => onCloseCard(c.id) }}
+                swipe={{ onDone: (r) => onComplete(c.id, r, { undo: true, instant: true }), onClose: () => onCloseCard(c.id) }}
               />
             ))}
           </ol>

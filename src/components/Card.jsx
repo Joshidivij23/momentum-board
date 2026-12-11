@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import { COLUMNS, TYPES, ageEnergy, ageStyle, ageTier, formatAge, formatDue } from '../lib.js';
 import { cleanTitle, freshnessTitle, isBlocker } from '../careerOps.js';
 import { FitBadge, TypeChip } from './Badges.jsx';
@@ -59,7 +59,7 @@ export function nextAction(card) {
   }
 }
 
-export default function Card({
+function Card({
   card,
   now,
   spotlight,
@@ -260,10 +260,14 @@ export default function Card({
     <Swipeable
       canClose={card.column !== 'offers'}
       disabled={completing}
-      onDone={(r) => onComplete(r, { undo: true })}
+      onDone={(r) => onComplete(r, { undo: true, instant: true })}
       onClose={onCloseCard}
     >
       {article}
     </Swipeable>
   );
 }
+
+/** Redrawn only when what it shows changes. Its handlers must always call the latest ones (Column's `live`). */
+const SHOWN = ['card', 'now', 'spotlight', 'completing', 'dragging'];
+export default memo(Card, (a, b) => SHOWN.every((k) => a[k] === b[k]));
