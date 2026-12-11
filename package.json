@@ -2,6 +2,10 @@
   "name": "momentum-board",
   "private": true,
   "version": "1.0.0",
+  "description": "Phone-first job-search board that works offline and can sync across devices.",
+  "license": "MIT",
+  "homepage": "https://joshidivij23.github.io/momentum-board/",
+  "repository": "github:Joshidivij23/momentum-board",
   "type": "module",
   "scripts": {
     "dev": "vite",

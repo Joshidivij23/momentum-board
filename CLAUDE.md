@@ -3,7 +3,7 @@
 Personal job-search kanban (React 19 + Vite 8). Tracks roles from Queue to Offers with points, streaks
 and aging cards; lists career-ops postings to triage; has a Deadlines planner (paste / import / photo,
 .ics export). A small Node server keeps one shared board state for every device on the home Wi-Fi.
-Full picture: `docs/STATE.md`.
+Full picture: `docs/ARCHITECTURE.md` (public) and `docs/STATE.md` (working notes, gitignored: this PC only).
 
 ## Run, build, preview
 - `npm install` once.
@@ -54,4 +54,4 @@ Full picture: `docs/STATE.md`.
 - Never put personal data, real job lists or secrets in anything that could be committed publicly
   (`public/cv`, `public/reports`, the feed, `data/`, `.backup/`, `.env`, `sync.log` are personal).
 - Demo or sample data must be fake ("Example Co"). Personal values go in `momentum.config.json`, never in code.
-- At the end of every session, update `docs/STATE.md` (features, decisions, bugs, next steps).
+- At the end of every session, update `docs/STATE.md` (local only; features, decisions, bugs, next steps).

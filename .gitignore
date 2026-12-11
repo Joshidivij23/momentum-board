@@ -20,6 +20,9 @@ public/cv/
 public/reports/
 public/career-ops-feed.json
 
+# working notes (the public version is docs/ARCHITECTURE.md)
+docs/STATE.md
+
 # local Claude Code launch config (absolute paths to this PC and job-bot)
 .claude/
 

@@ -2336,6 +2336,8 @@ kbd {
   display: flex;
   align-items: center;
   gap: var(--s-100);
+  /* max-content: with left: 50% a fixed box would otherwise shrink to half the screen and squash its text. */
+  width: max-content;
   max-width: min(560px, calc(100vw - var(--s-400)));
   padding: var(--s-75) var(--s-75) var(--s-75) var(--s-200);
   min-height: 48px;

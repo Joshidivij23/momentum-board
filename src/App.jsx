@@ -559,7 +559,7 @@ export default function App() {
     PAGES.map((p) => [
       p.id,
       p.id === 'deadlines'
-        ? cards.filter((c) => c.column === 'deadlines').length + deadlinesSoon
+        ? shownCards.filter((c) => c.column === 'deadlines').length + deadlinesSoon
         : p.column
         ? shownCards.filter((c) => c.column === p.column).length
         : p.feed
@@ -722,12 +722,12 @@ export default function App() {
             {page === 'deadlines' && (
               <DeadlinePlanner
                 deadlines={deadlines}
-                cards={cards}
+                cards={shownCards}
                 now={now}
                 onAdd={addDeadlines}
                 onUpdate={updateDeadline}
                 onDelete={deleteDeadline}
-                onOpenCard={openCard}
+                onOpenCard={demoGuard(openCard)}
                 showToast={showToast}
               />
             )}
