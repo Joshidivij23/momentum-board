@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/f6fd71d0-821b-4c65-8718-c769dabc70d6
+
 # Momentum Board: Offline-First Job-Search Kanban
 
 [![Deploy](https://github.com/Joshidivij23/momentum-board/actions/workflows/deploy.yml/badge.svg)](https://github.com/Joshidivij23/momentum-board/actions/workflows/deploy.yml)
