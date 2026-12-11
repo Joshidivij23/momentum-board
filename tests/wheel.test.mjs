@@ -1,23 +1,45 @@
 // Phone nav wheel geometry and motion (src/wheel.js). Run: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ITEM, chord, decay, releaseTarget, snapSpin, spinFor, topIndex, wheelSize, angleDelta, pointerAngle } from '../src/wheel.js';
+import { DIAL, ITEM, chord, fanStyle, segmentPath, decay, releaseTarget, snapSpin, spinFor, topIndex, wheelSize, angleDelta, pointerAngle } from '../src/wheel.js';
 
 const N = 10; // Home … All (src/pages.js)
 
-test('a true circle, ~80% of the width, at most 340px', () => {
-  assert.equal(wheelSize(360).diameter, 288);
-  assert.equal(wheelSize(430).diameter, 340);
-  assert.equal(wheelSize(1000).diameter, 340);
+test('the dial is 66% of the width, at most 288px', () => {
+  assert.equal(Math.round(wheelSize(400).diameter), 264);
+  assert.equal(wheelSize(1000).diameter, 288);
 });
 
-test('no overlap and no clipping at every phone width from 360 to 430px', () => {
+test('icons and labels never overlap or leave the screen, at every phone width from 360 to 430px', () => {
   for (let w = 360; w <= 430; w++) {
-    const { diameter, radius } = wheelSize(w);
-    assert.ok(chord(radius, N) >= ITEM + 4, `bubbles overlap at ${w}px`); // at least a 4px gap
-    assert.ok(radius + ITEM / 2 <= diameter / 2 + 1e-9, `bubble outside the circle at ${w}px`);
-    assert.ok(diameter <= w - 2 * 16, `wheel touches the screen edge at ${w}px`);
+    const { diameter, radius, fanRadius } = wheelSize(w);
+    assert.ok(chord(radius, N) >= ITEM, `icons overlap at ${w}px`);
+    // Every label as wide as the widest, "Interviewing": about 94px in 16px semibold, plus padding.
+    const pills = [0, 1, 2].map((i) => {
+      const f = fanStyle(i, N, 0);
+      const a = (f.angle * Math.PI) / 180;
+      return { x: fanRadius * Math.sin(a), y: fanRadius * Math.cos(a), hw: 57 * f.scale, hh: 18 * f.scale };
+    });
+    for (const p of pills) assert.ok(p.x + p.hw <= w / 2 - 8, `label off screen at ${w}px`);
+    for (const p of pills.slice(1))
+      assert.ok(Math.hypot(p.x - p.hw, p.y - p.hh) > (diameter * DIAL.outer) / DIAL.size, `label on the ring at ${w}px`);
+    for (const [p, q] of [[pills[0], pills[1]], [pills[1], pills[2]]])
+      assert.ok(p.y - q.y >= p.hh + q.hh || q.x - p.x >= p.hw + q.hw, `labels overlap at ${w}px`);
   }
+});
+
+test('labels arc over the dial: the selected one is on top and sharp, neighbours shrink and fade both ways', () => {
+  assert.deepEqual(fanStyle(2, N, -72), { angle: 0, scale: 1, opacity: 1, visible: true });
+  const right = fanStyle(3, N, -72);
+  const left = fanStyle(1, N, -72);
+  assert.ok(right.angle > 0 && right.scale < 1 && right.opacity < 1);
+  assert.deepEqual([left.angle, left.scale, left.opacity], [-right.angle, right.scale, right.opacity]);
+  const shown = [...Array(N).keys()].filter((i) => fanStyle(i, N, -72 - 360).visible);
+  assert.deepEqual(shown, [0, 1, 2, 3, 4]);
+});
+
+test('a ring segment is a closed outline', () => {
+  assert.match(segmentPath(N), /^M[\d. -]+A100 100 .*L.*A52 52 .*Z$/);
 });
 
 test('the item nearest the top is picked, both ways round', () => {

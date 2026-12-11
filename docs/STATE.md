@@ -61,8 +61,8 @@ no state library. Local git repo on `main` (remote `origin`); pre-push hook enab
 - Phone nav (under 640px; sidebar unchanged above): one floating glass bubble with the current page, opening a
   spinnable wheel of all pages (drag, flick with momentum, settles on an item; tap to go; tap outside, swipe down
   or Escape to close). `src/components/PhoneNav.jsx`, geometry/motion in `src/wheel.js` (tested 360–430px).
-  Look: always-dark frosted overlay (28px blur, solid fallback), round centre (icon, name, count), one dark-glass
-  bubble style, count badge inside each bubble's corner, accent glow = top item, accent tint = current page.
+  Look: always-dark frosted overlay; a dial centred low on the screen (SVG ring of 10 icon segments, metal knob in CSS gradients), selected
+  segment raised at the top, a connector line to the page names on an arc above it (`fanStyle`), counts as small badges.
 - Phone card swipe (under 640px): right = Done (same `completeCard`, points, burst; toast with Undo via
   `undoCompletion`), left = Close (same as the PC's `s` key: move to Offers/Closed, +10 pts; Undo moves it back and
   takes the points back). Locks to sideways after 6px (then scrolling is blocked, so Safari can't cancel it); commits past 28% of the
@@ -138,6 +138,7 @@ no state library. Local git repo on `main` (remote `origin`); pre-push hook enab
   gradient score bars (`ScoreBar`; dashed when estimated), postings and deadlines as cards, All stacks its columns on phones.
   The page pill, +, wheel and toasts share dark glass with a gradient edge. A spin that lands on another page opens it
   after 300 ms (`OPEN_DELAY_MS` in PhoneNav.jsx). Swipe animations slowed to 245/355 ms.
+- Dial redesign of the wheel (2026-12-11): tests and builds pass, phone check not yet recorded.
 - Wheel text showing through (2026-12-11): the minifier dropped `backdrop-filter` when a `-webkit-` copy came after it.
   Fixed, not committed: plain property only, overlay 95% dark. Not yet checked on the iPhone.
 - Card swipe (sessions 9-10) not yet tried on a real iPhone. A swipe that starts at the screen's
