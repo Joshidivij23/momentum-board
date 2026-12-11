@@ -42,10 +42,15 @@ for (const f of files) {
   if (/^(cv|reports)\//.test(f) || f.includes('career-ops-feed')) problems.push(`${f}: private file`);
 }
 
+const isServiceKey = (jwt) => Buffer.from(jwt.split('.')[1], 'base64url').toString().includes('service_role');
+
 const rules = [
-  ['server route', (t) => t.includes('/api/')],
+  // /api/broadcast is a route of Supabase's own, inside its library.
+  ['server route', (t) => t.replaceAll('/api/broadcast', '').includes('/api/')],
   ['Claude SDK', (t) => /anthropic/i.test(t)],
   ['career-ops feed', (t) => t.includes('career-ops-feed')],
+  // The key in the bundle must be the publishable one. (An old-style secret key is a token with this role inside.)
+  ['Supabase secret key', (t) => /sb_secret_\w{8,}/.test(t) || (t.match(/eyJ[\w-]+\.eyJ[\w-]+/g) ?? []).some(isServiceKey)],
   ['photo reading route', (t) => t.includes('read-photo')],
 ];
 

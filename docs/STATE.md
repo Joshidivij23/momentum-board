@@ -139,6 +139,11 @@ no state library. Local git repo on `main` (remote `origin`); pre-push hook enab
   The page pill, +, wheel and toasts share dark glass with a gradient edge. A spin that lands on another page opens it
   after 300 ms (`OPEN_DELAY_MS` in PhoneNav.jsx). Swipe animations slowed to 245/355 ms.
 - Dial redesign of the wheel (2026-12-11): tests and builds pass, phone check not yet recorded.
+- Phase 4, cloud sync (2026-12-11): Supabase sign-in and sync, `src/cloud.js` (auth, calls), `src/cloudRemote.js`
+  (save by revision + merge, tested with a fake database), `src/components/SignIn.jsx`, table in `supabase/schema.sql`. Off until
+  VITE_SUPABASE_URL / VITE_SUPABASE_KEY are set (.env here, Actions variables on GitHub). Signed out, everything works as before
+  (LAN sync on this PC, local-only on Pages); signed in, only Supabase is used. Not yet run against a real project. Built-in email:
+  magic link only, project team only, 2 an hour; the Home Screen app needs the link pasted in. Custom SMTP (friends, codes) later.
 - Wheel text showing through (2026-12-11): the minifier dropped `backdrop-filter` when a `-webkit-` copy came after it.
   Fixed, not committed: plain property only, overlay 95% dark. Not yet checked on the iPhone.
 - Card swipe (sessions 9-10) not yet tried on a real iPhone. A swipe that starts at the screen's

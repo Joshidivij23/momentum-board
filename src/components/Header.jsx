@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { account, cloudOn, signOut } from '../cloud.js';
 import { SyncBadge } from './SyncUi.jsx';
 import Icon from './Icon.jsx';
 import trishul from '../../pwa/icons/icon.svg'; // the app icon (scripts/make-icons.mjs)
@@ -14,7 +15,7 @@ const THEMES = [
  * Theme, motion and "Your data" (whole-board export / import) live in one small menu so the header keeps
  * room for what you use daily.
  */
-function DisplayMenu({ prefs, onTheme, onToggleMotion, onExport, onImport }) {
+function DisplayMenu({ prefs, onTheme, onToggleMotion, onExport, onImport, onSignIn, signedOut }) {
   const ref = useRef(null);
   const fileRef = useRef(null);
   const closeMenu = () => ref.current?.removeAttribute('open');
@@ -48,6 +49,23 @@ function DisplayMenu({ prefs, onTheme, onToggleMotion, onExport, onImport }) {
         </label>
         <p className="popover-label">Your data</p>
         <div className="data-links">
+          {account && <small className="muted">Syncing as {account.email}</small>}
+          {cloudOn && (!account || signedOut) && (
+            <button
+              className="link-btn"
+              onClick={() => {
+                closeMenu();
+                onSignIn();
+              }}
+            >
+              <Icon name="refresh" size={14} /> {account ? 'Sign in again…' : 'Sign in to sync…'}
+            </button>
+          )}
+          {account && (
+            <button className="link-btn" onClick={signOut} title="This device keeps its copy of the board">
+              <Icon name="lock" size={14} /> Sign out
+            </button>
+          )}
           <button
             className="link-btn"
             onClick={() => {
@@ -135,6 +153,7 @@ export default function Header({
   onToggleMotion,
   onExport,
   onImport,
+  onSignIn,
   sync,
 }) {
   return (
@@ -152,14 +171,16 @@ export default function Header({
       {stats}
 
       <div className="header-actions">
-        {/* The public build has no server, so nothing to show here. */}
-        {!__PUBLIC__ && <SyncBadge sync={sync} />}
+        {/* The public build has no server until you sign in, so nothing to show here. */}
+        {(!__PUBLIC__ || account) && <SyncBadge sync={sync} />}
         <DisplayMenu
           prefs={prefs}
           onTheme={onTheme}
           onToggleMotion={onToggleMotion}
           onExport={onExport}
           onImport={onImport}
+          onSignIn={onSignIn}
+          signedOut={sync.status === 'signed-out'}
         />
         <button className="btn btn-quiet" onClick={onSurprise} title="Spotlight a random card to start with">
           <Icon name="surprise" size={18} />

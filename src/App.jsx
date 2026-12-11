@@ -13,6 +13,8 @@ import {
   useNow,
 } from './lib.js';
 import { removeLocal, useBoardState, writeLocalOnce } from './storage.js';
+import { resumeSignIn } from './cloud.js';
+import SignIn from './components/SignIn.jsx';
 import { SyncChoice } from './components/SyncUi.jsx';
 import Header, { Stats } from './components/Header.jsx';
 import Hero, { PageHero } from './components/Hero.jsx';
@@ -140,6 +142,11 @@ export default function App() {
   useEffect(() => {
     if (!__PUBLIC__) return;
     registerServiceWorker((apply) => showToast('A new version is ready.', { label: 'Reload', icon: 'refresh', run: apply }));
+  }, [showToast]);
+
+  // Opened from a sign-in email: finish signing in.
+  useEffect(() => {
+    resumeSignIn().then((problem) => problem && showToast(problem));
   }, [showToast]);
 
   /* ---------- progress points ---------- */
@@ -482,6 +489,7 @@ export default function App() {
 
   /* ---------- whole-board export / import (header menu → Your data; no server needed) ---------- */
 
+  const [signingIn, setSigningIn] = useState(false);
   const [importing, setImporting] = useState(null); // { name, size, state, exportedAt, dropped } while reviewing
 
   const exportBoard = () => {
@@ -668,6 +676,7 @@ export default function App() {
         onToggleMotion={toggleMotion}
         onExport={exportBoard}
         onImport={openImport}
+        onSignIn={() => setSigningIn(true)}
         sync={sync}
       />
 
@@ -835,6 +844,8 @@ export default function App() {
       {importing && (
         <BoardImport file={importing} current={data} onApply={applyImport} onClose={() => setImporting(null)} />
       )}
+
+      {signingIn && <SignIn onClose={() => setSigningIn(false)} />}
 
       {sync.choice && <SyncChoice choice={sync.choice} onChoose={sync.resolveChoice} />}
 

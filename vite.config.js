@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { loadConfigFile } from './scripts/loadConfig.mjs';
 import { browserConfig } from './src/config.js';
@@ -133,6 +133,11 @@ self.addEventListener('fetch', (event) => {
 
 export default defineConfig(({ mode }) => {
   const isPublic = mode === 'public';
+  // Every VITE_ value ends up in the browser, so only the publishable Supabase key may be used.
+  const key = loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'VITE_').VITE_SUPABASE_KEY;
+  if (key && !key.startsWith('sb_publishable_')) {
+    throw new Error('VITE_SUPABASE_KEY must be the publishable key (sb_publishable_...), never a secret one.');
+  }
   return {
     base: isPublic ? PUBLIC_BASE : '/',
     publicDir: isPublic ? 'pwa' : 'public',

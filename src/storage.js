@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { account, cloud, SignedOut } from './cloud.js';
+import { readLocal, writeLocal, writeLocalOnce } from './localStore.js';
 import { COLLECTIONS, canonical, hasBoardData, mergeStates, stampChanges } from './syncMerge.js';
 
+export { readLocal, removeLocal, writeLocal, writeLocalOnce } from './localStore.js';
+
 /**
- * Board storage: the server (/api/state, see server/index.mjs) is shared by every device; localStorage
- * is this device's cache and the fallback when the server can't be reached.
+ * Board storage: the server is shared by every device; localStorage is this device's cache and the fallback
+ * when the server can't be reached. The server is your Supabase row when signed in (src/cloud.js), else this
+ * PC's board server (see server/index.mjs). Signing in or out reloads the page, so it never changes while the
+ * board is open, and each account has its own cache.
  *
  * Safety rules:
  * - The board as it was before sync is copied once to PRE_SYNC_BACKUP and never touched again.
@@ -12,75 +18,42 @@ import { COLLECTIONS, canonical, hasBoardData, mergeStates, stampChanges } from 
  * - A device that already has its own board and meets a non-empty server asks before anything is merged.
  */
 
-const BOARD_KEY = 'momentum-board/v1';
+const BOARD_KEY = account ? account.boardKey : 'momentum-board/v1';
 const PRE_SYNC_BACKUP = 'momentum-board/v1-pre-sync-backup';
-const LINK_KEY = 'momentum-board/sync';
-const API = '/api/state';
+const LINK_KEY = account ? `momentum-board/sync:${account.id}` : 'momentum-board/sync';
 const SAVE_DELAY_MS = 700;
 const RETRY_MS = 30_000;
 const TIMEOUT_MS = 6_000;
 
-/* ---------- localStorage helpers (every board read/write goes through here) ---------- */
-
-export function readLocal(key) {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function writeLocal(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Writes only if the key is empty: for one-time backups that must never be overwritten. */
-export function writeLocalOnce(key, value) {
-  try {
-    if (localStorage.getItem(key) !== null) return true;
-    localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function removeLocal(key) {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    /* storage blocked: nothing to remove */
-  }
-}
-
 /* ---------- server ---------- */
 
-async function api(method, state) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(API, {
-      method,
-      cache: 'no-store',
-      signal: ctrl.signal,
-      headers: state ? { 'Content-Type': 'application/json' } : undefined,
-      body: state ? JSON.stringify({ state }) : undefined,
-    });
-    // `vite preview`/`vite dev` without the server answer with index.html: treat as offline.
-    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('application/json')) {
-      throw new Error(`sync ${method} ${res.status}`);
-    }
-    return (await res.json()).state ?? null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+/* global __PUBLIC__ */
+/** This PC's board server; left out of the public build. */
+const lan = __PUBLIC__
+  ? null
+  : async (method, state) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+      try {
+        const res = await fetch('/api/state', {
+          method,
+          cache: 'no-store',
+          signal: ctrl.signal,
+          headers: state ? { 'Content-Type': 'application/json' } : undefined,
+          body: state ? JSON.stringify({ state }) : undefined,
+        });
+        // `vite preview`/`vite dev` without the server answer with index.html: treat as offline.
+        if (!res.ok || !(res.headers.get('content-type') ?? '').includes('application/json')) {
+          throw new Error(`sync ${method} ${res.status}`);
+        }
+        return (await res.json()).state ?? null;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+/** Where the shared board lives: { get({ fresh }), put(state) }, both answering with the shared state. */
+const remote = account ? cloud : lan && { get: () => lan('GET'), put: (state) => lan('PUT', state) };
 
 /** Every record of `local` is in `server` with the same content (order and extra server records aside). */
 function contains(server, local) {
@@ -108,17 +81,15 @@ export const boardSummary = (s) => {
  * Drop-in for usePersistentState(BOARD_KEY, initial). Returns [data, setData, sync] where
  * setData(update, { stamp }) stamps changes unless stamp is false, and sync is
  * { status, ready, lastSyncedAt, choice, resolveChoice }.
- * status: connecting | saving | synced | offline | local-only | needs-choice
+ * status: connecting | saving | synced | offline | signed-out | local-only | needs-choice
  *
- * The public build (GitHub Pages, __PUBLIC__) uses useLocalBoardState instead: this browser only, no server,
- * and the server code below is left out of that bundle.
+ * The public build (GitHub Pages, __PUBLIC__) uses useLocalBoardState until you sign in: this browser only.
  */
-/* global __PUBLIC__ */
-export const useBoardState = __PUBLIC__ ? useLocalBoardState : useSyncedBoardState;
+export const useBoardState = remote ? useSyncedBoardState : useLocalBoardState;
 
 const LOCAL_ONLY = { status: 'local-only', ready: true, lastSyncedAt: null, choice: null, resolveChoice: () => {} };
 
-/** Public build: the board lives in this browser's localStorage only. Same return shape as below. */
+/** Public build, not signed in: the board lives in this browser's localStorage only. Same return shape as below. */
 function useLocalBoardState(initial) {
   const [data, setRaw] = useState(() => readLocal(BOARD_KEY) ?? (typeof initial === 'function' ? initial() : initial));
   // Same stamping as the synced hook, so export/import and merging work the same way.
@@ -149,8 +120,9 @@ function useSyncedBoardState(initial) {
   const lastSynced = useRef(null); // canonical() of the last state the server confirmed
   const pulling = useRef(false);
 
-  // The board as it was before sync existed, kept untouched in its own key.
+  // The board as it was before sync existed, kept untouched in its own key. (Signed in: the signed-out copy stays.)
   useEffect(() => {
+    if (account) return;
     try {
       const raw = localStorage.getItem(BOARD_KEY);
       if (raw) writeLocalOnce(PRE_SYNC_BACKUP, raw);
@@ -190,6 +162,7 @@ function useSyncedBoardState(initial) {
     return canonical(merged) !== lastSynced.current;
   }, []);
 
+  const failed = (e) => (e instanceof SignedOut ? 'signed-out' : 'offline');
   const settled = (pending) => setStatus(pending ? 'saving' : 'synced');
 
   const link = (detail) => {
@@ -201,8 +174,8 @@ function useSyncedBoardState(initial) {
   const uploadAndVerify = useCallback(
     async (how) => {
       const local = dataRef.current;
-      const merged = await api('PUT', local);
-      const check = await api('GET');
+      const merged = await remote.put(local);
+      const check = await remote.get({ fresh: true });
       if (!contains(merged, local) || !contains(check, local)) {
         setStatus('offline');
         console.warn('Board sync: upload could not be verified; staying on this device only.');
@@ -219,20 +192,20 @@ function useSyncedBoardState(initial) {
     if (pulling.current || pausedRef.current || serverRef.current) return;
     pulling.current = true;
     try {
-      const server = await api('GET');
+      const server = await remote.get();
       const local = dataRef.current;
       if (linked.current) {
         // Merge the shared board in; if that leaves local edits the server lacks, the save effect sends them.
-        let pending = adopt(server ?? (await api('PUT', local)));
+        let pending = adopt(server ?? (await remote.put(local)));
         // Edits made while offline: send them now (the server merges, so this never overwrites).
-        if (pending) pending = adopt(await api('PUT', dataRef.current));
+        if (pending) pending = adopt(await remote.put(dataRef.current));
         settled(pending);
       } else if (!hasBoardData(server)) {
         // First device: migrate this browser's board to the server (verified before linking).
         if (hasBoardData(local)) await uploadAndVerify('migrated');
         else {
           link({ how: 'empty' });
-          settled(adopt(await api('PUT', local)));
+          settled(adopt(await remote.put(local)));
         }
       } else if (!hasBoardData(local) || sameBoard(server, local)) {
         // Nothing of its own on this device (e.g. a new phone): just use the shared board.
@@ -244,8 +217,8 @@ function useSyncedBoardState(initial) {
         setChoice({ local: boardSummary(local), server: boardSummary(server) });
         setStatus('needs-choice');
       }
-    } catch {
-      setStatus('offline');
+    } catch (e) {
+      setStatus(failed(e));
     } finally {
       pulling.current = false;
       setReady(true);
@@ -308,12 +281,12 @@ function useSyncedBoardState(initial) {
   useEffect(() => {
     if (!ready || !linked.current || pausedRef.current || serverRef.current) return;
     if (canonical(data) === lastSynced.current) return;
-    setStatus((s) => (s === 'offline' ? s : 'saving'));
+    setStatus((s) => (s === 'offline' || s === 'signed-out' ? s : 'saving'));
     const id = setTimeout(async () => {
       try {
-        settled(adopt(await api('PUT', dataRef.current)));
-      } catch {
-        setStatus('offline');
+        settled(adopt(await remote.put(dataRef.current)));
+      } catch (e) {
+        setStatus(failed(e));
       }
     }, SAVE_DELAY_MS);
     return () => clearTimeout(id);

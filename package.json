@@ -18,6 +18,7 @@
     "@anthropic-ai/sdk": "1.10.0",
     "@fontsource-variable/geist": "5.2.8",
     "@phosphor-icons/react": "2.1.10",
+    "@supabase/supabase-js": "^2.120.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },

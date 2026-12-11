@@ -23,6 +23,7 @@ Full picture: `docs/STATE.md`.
 - `src/App.jsx` — all board state changes (cards, points, postings, deadlines, pages, shortcuts).
 - `src/components/` — UI pieces (one component per file). `src/styles.css` — all styles.
 - `src/storage.js` + `src/syncMerge.js` — localStorage cache + server sync, per-record merge with tombstones.
+- `src/cloud.js` + `src/cloudRemote.js` — Supabase sign-in and sync (off without `VITE_SUPABASE_*`); table in `supabase/schema.sql`.
 - `src/careerOps.js`, `src/jdScore.js`, `src/postingRules.js` — feed loading, fit/JD scoring, posting flags.
 - `src/deadlines.js` — deadline parsing, time zones, repeats, duplicates, .ics. `src/lib.js` — columns, points, dates.
 - `server/index.mjs` — static + `/api/state`; `server/photoRead.mjs` — `/api/read-photo` (this PC only).

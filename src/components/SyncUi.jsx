@@ -3,6 +3,7 @@ const LABEL = {
   saving: { dot: 'busy', text: 'Saving…', tip: 'Sending your change to the board server' },
   synced: { dot: 'ok', text: 'Synced', tip: 'Shared with your other devices' },
   offline: { dot: 'off', text: 'Offline', tip: 'Server unreachable: changes are saved on this device and sent when it is back' },
+  'signed-out': { dot: 'off', text: 'Sign in again', tip: 'Changes are saved on this device and sent after you sign in (menu at the top right)' },
   'local-only': { dot: 'off', text: 'This device only', tip: 'Not syncing this session (you chose "Not now"). Reload to decide again.' },
   'needs-choice': { dot: 'busy', text: 'Waiting for you', tip: 'Choose how to combine this device with the shared board' },
 };
