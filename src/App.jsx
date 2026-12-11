@@ -53,6 +53,7 @@ import { registerServiceWorker } from './pwa.js';
 
 const BACKUP_KEY = 'momentum-board/v1-backup-2026-10-30'; // full copy taken once, before the demo cards were removed
 const COMPLETE_ANIM_MS = 450;
+const TOAST_OUT_MS = 160; // matches the phone toast-out animation in styles.css
 const SPOTLIGHT_MS = 10_000;
 const SHORTCUTS =
   '⌨ j/k next/previous · o open · a mark applied · q add to Queue (Postings) · s skip · n next action · d done · e edit · 1–6 move to Queue…Offers';
@@ -124,7 +125,14 @@ export default function App() {
   const showToast = useCallback((message, action) => {
     clearTimeout(toastTimer.current);
     setToast({ message, action, id: uid() });
-    toastTimer.current = setTimeout(() => setToast(null), action ? 7000 : 3200);
+    // Phones: the frosted pill hides after 5 s and slides out (TOAST_OUT_MS); desktop keeps its timing.
+    const phone = window.matchMedia('(max-width: 639px)').matches;
+    const hide = () => {
+      if (!phone) return setToast(null);
+      setToast((t) => t && { ...t, leaving: true });
+      toastTimer.current = setTimeout(() => setToast(null), TOAST_OUT_MS);
+    };
+    toastTimer.current = setTimeout(hide, phone ? 5000 : action ? 7000 : 3200);
   }, []);
 
   // Public build: offline support; a new version waits until you tap Reload (src/pwa.js).
@@ -225,9 +233,11 @@ export default function App() {
 
   /* ---------- completion + gamification ---------- */
 
-  const completeCard = (id, rect) => {
+  // `undo` (phone swipe and the phone "Mark done" button): the toast gets an Undo for this completion.
+  const completeCard = (id, rect, { undo = false } = {}) => {
     const card = cards.find((c) => c.id === id);
     if (!card || completingIds.includes(id)) return;
+    const entryId = uid();
     const completedAt = Date.now();
     const score = scoreFor(card, completedAt);
     const before = levelInfo(points).level;
@@ -245,13 +255,37 @@ export default function App() {
       setData((d) => ({
         ...d,
         cards: d.cards.filter((c) => c.id !== id),
-        completed: [...d.completed, { ...card, entryId: uid(), completedAt, points: score.total, score }],
+        completed: [...d.completed, { ...card, entryId, completedAt, points: score.total, score }],
       }));
       setCompletingIds((ids) => ids.filter((x) => x !== id));
       setBumpKey((k) => k + 1);
-      if (after > before) showToast(`🎉 Level up! You're now level ${after}`);
-      else if (!doneToday) showToast(`🔥 Streak kept alive — ${streak + 1} day${streak + 1 === 1 ? '' : 's'}!`);
+      const message =
+        after > before
+          ? `🎉 Level up! You're now level ${after}`
+          : !doneToday
+            ? `🔥 Streak kept alive — ${streak + 1} day${streak + 1 === 1 ? '' : 's'}!`
+            : null;
+      if (undo) showToast(message ?? `✓ Done · +${score.total} pts`, { label: 'Undo', run: () => undoCompletion(entryId) });
+      else if (message) showToast(message);
     }, COMPLETE_ANIM_MS);
+  };
+
+  // Phone swipe-left: the PC's `s` key (move to Offers/Closed), plus an Undo that also takes back its points.
+  const closeCard = (id) => {
+    const card = cards.find((c) => c.id === id);
+    if (!card || card.column === 'offers') return;
+    const key = progressKey(card.id, 'offers', Date.now());
+    const paid = progress.some((p) => p.key === key);
+    moveCard(id, 'offers', id);
+    showToast(`Closed: ${splitRole(card.title)}${paid ? '' : ` · +${PROGRESS.offers.points} pts`}`, {
+      label: 'Undo',
+      run: () =>
+        setData((d) => ({
+          ...d,
+          cards: d.cards.map((c) => (c.id === id ? { ...c, column: card.column, lastTouched: card.lastTouched } : c)),
+          progress: paid ? d.progress : (d.progress ?? []).filter((p) => p.key !== key),
+        })),
+    });
   };
 
   const undoCompletion = (entryId) => {
@@ -660,6 +694,8 @@ export default function App() {
                 dismissed={dismissed}
                 onOpen={demoGuard(openCard)}
                 onAction={demoGuard(cardAction)}
+                onComplete={demoGuard(completeCard)}
+                onCloseCard={demoGuard(closeCard)}
                 onAdd={addFromFeed}
                 onGo={go}
                 deadlines={deadlines}
@@ -735,6 +771,7 @@ export default function App() {
                     onEdit={demoGuard((card) => setEditing({ card }))}
                     onDelete={demoGuard(deleteCard)}
                     onComplete={demoGuard(completeCard)}
+                    onCloseCard={demoGuard(closeCard)}
                     onMove={demoGuard((id, to) => moveCard(id, to, id))}
                     onAction={demoGuard(cardAction)}
                     onDismissSpotlight={() => setSpotlightId(null)}
@@ -774,6 +811,13 @@ export default function App() {
           card={editing.card}
           defaultColumn={editing.column}
           onSave={saveCard}
+          onDone={
+            editing.card &&
+            (() => {
+              setEditing(null);
+              completeCard(editing.card.id, null, { undo: true });
+            })
+          }
           onClose={() => setEditing(null)}
         />
       )}
@@ -789,7 +833,7 @@ export default function App() {
       ))}
 
       {toast && (
-        <div className="toast" key={toast.id} role="status">
+        <div className={`toast${toast.leaving ? ' leaving' : ''}`} key={toast.id} role="status">
           <span>{toast.message}</span>
           {toast.action && (
             <button

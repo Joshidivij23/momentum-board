@@ -3,7 +3,8 @@ import { COLUMNS, TYPES } from '../lib.js';
 import { formatDay } from '../careerOps.js';
 import Icon from './Icon.jsx';
 
-export default function CardModal({ card, defaultColumn, onSave, onClose }) {
+/** `onDone` (existing cards only): "Mark done", shown on phones as a non-swipe way to finish a card. */
+export default function CardModal({ card, defaultColumn, onSave, onDone, onClose }) {
   const [form, setForm] = useState(
     () => card ?? { title: '', notes: '', type: 'job', column: defaultColumn, dueDate: '' }
   );
@@ -87,6 +88,12 @@ export default function CardModal({ card, defaultColumn, onSave, onClose }) {
         )}
 
         <div className="modal-actions">
+          {onDone && (
+            <button type="button" className="btn modal-done" onClick={onDone}>
+              <Icon name="check" size={16} />
+              Mark done
+            </button>
+          )}
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>

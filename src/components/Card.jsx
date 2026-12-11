@@ -3,6 +3,7 @@ import { COLUMNS, TYPES, ageEnergy, ageStyle, ageTier, formatAge, formatDue } fr
 import { cleanTitle, freshnessTitle, isBlocker } from '../careerOps.js';
 import { FitBadge } from './Badges.jsx';
 import Icon from './Icon.jsx';
+import Swipeable, { usePhone } from './Swipeable.jsx';
 
 const TIER_COPY = {
   fresh: 'Fresh',
@@ -68,6 +69,7 @@ export default function Card({
   onEdit,
   onDelete,
   onComplete,
+  onCloseCard,
   onMove,
   onAction,
   onDismissSpotlight,
@@ -86,6 +88,7 @@ export default function Card({
   const rect = () => ref.current?.getBoundingClientRect();
 
   const run = (id) => (id === 'done' ? onComplete(rect()) : onAction(id));
+  const phone = usePhone();
 
   // Shortcuts while the card has focus (Tab or j/k): o/Enter open, a applied, s skip, d done, e edit, 1–6 move.
   const onKeyDown = (e) => {
@@ -114,7 +117,7 @@ export default function Card({
     .filter(Boolean)
     .join(' ');
 
-  return (
+  const article = (
     <article
       id={`card-${card.id}`}
       data-card-id={card.id}
@@ -123,7 +126,7 @@ export default function Card({
       ref={ref}
       className={classes}
       style={ageStyle(energy)}
-      draggable={!completing}
+      draggable={!completing && !phone}
       onKeyDown={onKeyDown}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', card.id);
@@ -242,5 +245,18 @@ export default function Card({
         </div>
       </div>
     </article>
+  );
+
+  // Phones: swipe right = Done, left = Close (see Swipeable.jsx). Desktop is unchanged.
+  if (!phone) return article;
+  return (
+    <Swipeable
+      canClose={card.column !== 'offers'}
+      disabled={completing}
+      onDone={(r) => onComplete(r, { undo: true })}
+      onClose={onCloseCard}
+    >
+      {article}
+    </Swipeable>
   );
 }

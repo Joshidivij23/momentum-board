@@ -15,6 +15,7 @@ export default function Column({
   onEdit,
   onDelete,
   onComplete,
+  onCloseCard,
   onMove,
   onAction,
   onDismissSpotlight,
@@ -76,7 +77,8 @@ export default function Column({
               onOpen={() => onOpen(card)}
               onEdit={() => onEdit(card)}
               onDelete={() => onDelete(card.id)}
-              onComplete={(rect) => onComplete(card.id, rect)}
+              onComplete={(rect, opts) => onComplete(card.id, rect, opts)}
+              onCloseCard={() => onCloseCard(card.id)}
               onMove={(to) => onMove(card.id, to)}
               onAction={(id) => onAction(card, id)}
               onDismissSpotlight={onDismissSpotlight}

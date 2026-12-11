@@ -1627,6 +1627,11 @@ kbd {
   margin-top: var(--s-50);
 }
 
+/* "Mark done" is a phone-only fallback for swiping (shown in the under-640px block). */
+.modal-done {
+  display: none;
+}
+
 /* assisted apply */
 .apply-panel {
   width: min(680px, 100%);
@@ -3295,10 +3300,6 @@ label.dl-check {
     padding-bottom: calc(var(--s-600) + 64px + env(safe-area-inset-bottom, 0px));
   }
 
-  .toast {
-    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-  }
-
   .nav-overlay {
     position: fixed;
     inset: 0;
@@ -3494,6 +3495,147 @@ label.dl-check {
     pointer-events: none;
   }
 
+  /* ---------- swipe on cards and Home rows: right = Done, left = Close (Swipeable.jsx) ---------- */
+
+  .swipe {
+    position: relative;
+    border-radius: var(--r-lg);
+  }
+
+  /* The moving part sits above the coloured layer; vertical scrolling stays with the browser. */
+  .swipe > :last-child {
+    position: relative;
+    touch-action: pan-y;
+  }
+
+  /* Only while dragging, so idle cards don't hold extra GPU layers. */
+  .swipe.swiping > :last-child {
+    will-change: transform;
+  }
+
+  .swipe.settling > :last-child {
+    transition: transform var(--settle);
+  }
+
+  /* Clip only while a card is pulled aside, so its glow isn't cut off at rest. */
+  .swipe[data-dir='done'],
+  .swipe[data-dir='close'] {
+    overflow: hidden;
+  }
+
+  .swipe-under {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    padding: 0 var(--s-300);
+    border-radius: inherit;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  /* Labels sit on the dark end of each gradient, so white text stays above 4.5:1. */
+  .swipe[data-dir='done'] .swipe-under {
+    display: flex;
+    justify-content: flex-start;
+    background: linear-gradient(90deg, #047857 0%, #047857 30%, #10b981 100%);
+  }
+
+  .swipe[data-dir='close'] .swipe-under {
+    display: flex;
+    justify-content: flex-end;
+    background: linear-gradient(270deg, #334155 0%, #334155 30%, #64748b 100%);
+  }
+
+  .swipe.armed[data-dir='done'] .swipe-under {
+    background: linear-gradient(90deg, #065f46 0%, #047857 30%, #34d399 100%);
+  }
+
+  .swipe.armed[data-dir='close'] .swipe-under {
+    background: linear-gradient(270deg, #1e293b 0%, #273449 30%, #94a3b8 100%);
+  }
+
+  .swipe[data-dir='done'] .swipe-label-close,
+  .swipe[data-dir='close'] .swipe-label-done {
+    display: none;
+  }
+
+  /* Fades and grows with the drag (--p: 0 at rest, 1 at the commit point)… */
+  .swipe-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-75);
+    opacity: calc(0.35 + 0.65 * var(--p, 0));
+    transform: scale(calc(0.8 + 0.2 * var(--p, 0)));
+    transform-origin: var(--origin, left) center;
+  }
+
+  .swipe-label-close {
+    --origin: right;
+  }
+
+  /* …and the icon pops once letting go would commit. */
+  .swipe-label .icon {
+    transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .swipe.armed .swipe-label .icon {
+    transform: scale(1.25);
+  }
+
+  /* ---------- toast: a dark frosted pill above the nav bubble ---------- */
+
+  .toast {
+    bottom: calc(var(--s-200) + 48px + 12px + env(safe-area-inset-bottom, 0px));
+    gap: var(--s-75);
+    min-height: 52px;
+    max-width: calc(100vw - 2 * var(--s-200));
+    padding: 4px 4px 4px 18px;
+    border-radius: 999px;
+    background: rgba(16, 18, 24, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: var(--text-sm);
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    animation: toast-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .toast > span {
+    padding-right: 0;
+  }
+
+  .toast-action {
+    min-height: 44px;
+    padding: 0 var(--s-200);
+    border-radius: 999px;
+    background: rgba(154, 168, 255, 0.18);
+    color: #c9d0ff;
+  }
+
+  .toast-action:hover {
+    background: rgba(154, 168, 255, 0.28);
+  }
+
+  .toast.leaving {
+    animation: toast-down 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .toast {
+      background: rgba(16, 18, 24, 0.95);
+    }
+  }
+
+  /* "Mark done" in the Edit card sheet: the non-swipe way, on the left of Cancel/Save. */
+  .modal-done {
+    display: inline-flex;
+    margin-right: auto;
+  }
+
   /* Reduced motion: no zoom, just a short fade for the overlay. */
   :root[data-motion='reduce'] .nav-overlay {
     animation: fade-in var(--fast) linear !important;
@@ -3501,6 +3643,20 @@ label.dl-check {
 
   :root[data-motion='reduce'] .nav-wheel {
     animation: none !important;
+  }
+}
+
+@keyframes toast-up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.98);
+  }
+}
+
+@keyframes toast-down {
+  to {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.98);
   }
 }
 

@@ -4,6 +4,7 @@ import { FitBadge } from './Badges.jsx';
 import { PostingRow, SkeletonRows, isNewJob, newestPostings } from './CareerOpsTrays.jsx';
 import { splitTitle } from './Card.jsx';
 import Icon from './Icon.jsx';
+import Swipeable, { usePhone } from './Swipeable.jsx';
 import WeekStrip from './WeekStrip.jsx';
 
 const DAY = 864e5;
@@ -40,10 +41,13 @@ export function followUps(cards, now) {
   return cards.filter((c) => c.column === 'follow-up' || quiet(c));
 }
 
-function Row({ card, now, why, action }) {
+/** `swipe` (Top 5 only): { onDone, onClose } for the phone swipe, same actions as on board cards. */
+function Row({ card, now, why, action, swipe }) {
   const { role, company } = splitTitle(card);
-  return (
-    <li className="home-row" data-nav="" tabIndex={0}>
+  const phone = usePhone();
+  const Tag = phone && swipe ? 'div' : 'li';
+  const row = (
+    <Tag className="home-row" data-nav="" tabIndex={0}>
       <div className="home-row-main">
         <button className="home-row-title" onClick={action.open}>
           {role}
@@ -70,11 +74,32 @@ function Row({ card, now, why, action }) {
         {action.icon && <Icon name={action.icon} size={16} />}
         {action.label}
       </button>
-    </li>
+    </Tag>
+  );
+
+  // Phones: the list item becomes the swipe wrapper and the row inside it moves. Desktop is unchanged.
+  if (Tag === 'li') return row;
+  return (
+    <Swipeable as="li" canClose={card.column !== 'offers'} onDone={swipe.onDone} onClose={swipe.onClose}>
+      {row}
+    </Swipeable>
   );
 }
 
-export default function HomePage({ cards, now, feed, onBoard, dismissed, onOpen, onAction, onAdd, onGo, deadlines = [] }) {
+export default function HomePage({
+  cards,
+  now,
+  feed,
+  onBoard,
+  dismissed,
+  onOpen,
+  onAction,
+  onComplete,
+  onCloseCard,
+  onAdd,
+  onGo,
+  deadlines = [],
+}) {
   const top = topToAct(cards, now);
   const follow = followUps(cards, now);
   const fresh = feed ? newestPostings(feed, onBoard, dismissed, NEW_POSTINGS_ON_HOME) : [];
@@ -107,6 +132,7 @@ export default function HomePage({ cards, now, feed, onBoard, dismissed, onOpen,
                 now={now}
                 why={c.column === 'deadlines' ? 'Deadline' : `In queue ${formatAge(now - c.createdAt)}`}
                 action={applyAction(c)}
+                swipe={{ onDone: (r) => onComplete(c.id, r, { undo: true }), onClose: () => onCloseCard(c.id) }}
               />
             ))}
           </ol>
