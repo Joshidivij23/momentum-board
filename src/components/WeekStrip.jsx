@@ -29,9 +29,14 @@ export default function WeekStrip({ deadlines, cards, now, onGo }) {
   const list = itemsOn(day);
 
   return (
-    <section className="home-section week" aria-label="This week">
+    <section className="home-section home-panel week" aria-label="This week">
       <div className="home-head">
-        <h2>This week</h2>
+        <h2>
+          <span className="head-icon">
+            <Icon name="calendar" size={18} weight="fill" />
+          </span>
+          This week
+        </h2>
         <button className="link-btn" onClick={() => onGo('deadlines')}>
           Open Deadlines
         </button>

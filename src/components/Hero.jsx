@@ -1,0 +1,27 @@
+import { config } from '../config.js';
+
+/**
+ * Home's opening card: a greeting over your level, streak and today's count (`children`).
+ * Your name comes from momentum.config.json (displayName), so the public build never has one.
+ */
+const greeting = (hour) => (hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 17 ? 'Good afternoon' : 'Good evening');
+
+export default function Hero({ now, children }) {
+  const date = new Date(now);
+  const hello = greeting(date.getHours());
+  return (
+    <section className="hero" aria-label="Welcome">
+      <p className="hero-date">{date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+      <h2 className="hero-hello">
+        {config.displayName ? (
+          <>
+            {hello} <strong>{config.displayName}!</strong>
+          </>
+        ) : (
+          <strong>{hello}!</strong>
+        )}
+      </h2>
+      {children}
+    </section>
+  );
+}

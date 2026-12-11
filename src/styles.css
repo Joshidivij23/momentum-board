@@ -25,6 +25,23 @@
   --danger-soft: rgba(180, 35, 24, 0.08);
   --danger-line: rgba(180, 35, 24, 0.3);
   --ok: #2f8f5b;
+  /* surfaces the dark theme changes: card edges, buttons, Home's hero and panels, pastel chips */
+  --card-line: var(--line);
+  --card-edge: 40%;
+  --row: var(--panel-2);
+  --btn-bg: var(--panel);
+  --btn-line: var(--line);
+  --hero-bg: var(--panel);
+  --hero-ink: var(--text);
+  --hero-panel: var(--panel-2);
+  --progress: var(--accent);
+  --pop: var(--accent);
+  --pop-ink: var(--accent-text);
+  --chip-job: var(--panel-2);
+  --chip-project: var(--panel-2);
+  --chip-call: var(--panel-2);
+  --chip-other: var(--panel-2);
+  --chip-ink: var(--muted);
   --scrim: rgba(12, 14, 20, 0.45);
   --shadow-sm: 0 1px 2px rgba(20, 22, 30, 0.06);
   --shadow: 0 1px 2px rgba(20, 22, 30, 0.05), 0 4px 16px rgba(20, 22, 30, 0.06);
@@ -60,6 +77,7 @@
   --r-md: 8px;
   --r-lg: 12px;
   --r-xl: 16px;
+  --r-card: 24px;
   --r-full: 9999px;
 
   /* motion */
@@ -91,23 +109,39 @@
 /* color: dark (system, unless you picked Light) */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #181818;
-    --panel: #1f1f1f;
-    --panel-2: #272727;
-    --panel-3: #313131;
-    --line: #313131;
-    --line-strong: #444444;
-    --text: #ededed;
-    --muted: #a3a3a3;
-    --accent: #9aa8ff;
-    --accent-hover: #b3bdff;
-    --accent-text: #131209;
-    --accent-soft: rgba(154, 168, 255, 0.13);
-    --accent-line: rgba(154, 168, 255, 0.42);
+    --bg: #0e0e0f;
+    --panel: #1c1c1e;
+    --panel-2: #29292c;
+    --panel-3: #343438;
+    --line: #2e2e32;
+    --line-strong: #4a4a50;
+    --text: #f2f2f0;
+    --muted: #a8a8ad;
+    --accent: #c9c8f0;
+    --accent-hover: #dad9f7;
+    --accent-text: #17181a;
+    --accent-soft: rgba(201, 200, 240, 0.13);
+    --accent-line: rgba(201, 200, 240, 0.42);
     --danger: #f0938a;
     --danger-soft: rgba(240, 147, 138, 0.12);
     --danger-line: rgba(240, 147, 138, 0.35);
     --ok: #5cc28a;
+    --card-line: transparent;
+    --card-edge: 0%;
+    --row: #252528;
+    --btn-bg: #343438;
+    --btn-line: transparent;
+    --hero-bg: radial-gradient(100% 130% at 100% 0%, #eef0a2 0%, rgba(238, 240, 162, 0) 60%), radial-gradient(110% 130% at 55% 100%, #c9c8f0 0%, rgba(201, 200, 240, 0) 70%), #d9dadd;
+    --hero-ink: #17181a;
+    --hero-panel: #1c1c1e;
+    --progress: linear-gradient(90deg, #eef0a2, #c9c8f0 70%, #d9dadd);
+    --pop: #eef0a2;
+    --pop-ink: #17181a;
+    --chip-job: #c9c8f0;
+    --chip-project: #eef0a2;
+    --chip-call: #f0cfe0;
+    --chip-other: #d9dadd;
+    --chip-ink: #17181a;
     --scrim: rgba(0, 0, 0, 0.6);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(0, 0, 0, 0.25);
@@ -117,23 +151,39 @@
 }
 
 :root[data-theme='dark'] {
-  --bg: #181818;
-  --panel: #1f1f1f;
-  --panel-2: #272727;
-  --panel-3: #313131;
-  --line: #313131;
-  --line-strong: #444444;
-  --text: #ededed;
-  --muted: #a3a3a3;
-  --accent: #9aa8ff;
-  --accent-hover: #b3bdff;
-  --accent-text: #131209;
-  --accent-soft: rgba(154, 168, 255, 0.13);
-  --accent-line: rgba(154, 168, 255, 0.42);
+  --bg: #0e0e0f;
+  --panel: #1c1c1e;
+  --panel-2: #29292c;
+  --panel-3: #343438;
+  --line: #2e2e32;
+  --line-strong: #4a4a50;
+  --text: #f2f2f0;
+  --muted: #a8a8ad;
+  --accent: #c9c8f0;
+  --accent-hover: #dad9f7;
+  --accent-text: #17181a;
+  --accent-soft: rgba(201, 200, 240, 0.13);
+  --accent-line: rgba(201, 200, 240, 0.42);
   --danger: #f0938a;
   --danger-soft: rgba(240, 147, 138, 0.12);
   --danger-line: rgba(240, 147, 138, 0.35);
   --ok: #5cc28a;
+  --card-line: transparent;
+  --card-edge: 0%;
+  --row: #252528;
+  --btn-bg: #343438;
+  --btn-line: transparent;
+  --hero-bg: radial-gradient(100% 130% at 100% 0%, #eef0a2 0%, rgba(238, 240, 162, 0) 60%), radial-gradient(110% 130% at 55% 100%, #c9c8f0 0%, rgba(201, 200, 240, 0) 70%), #d9dadd;
+  --hero-ink: #17181a;
+  --hero-panel: #1c1c1e;
+  --progress: linear-gradient(90deg, #eef0a2, #c9c8f0 70%, #d9dadd);
+  --pop: #eef0a2;
+  --pop-ink: #17181a;
+  --chip-job: #c9c8f0;
+  --chip-project: #eef0a2;
+  --chip-call: #f0cfe0;
+  --chip-other: #d9dadd;
+  --chip-ink: #17181a;
   --scrim: rgba(0, 0, 0, 0.6);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(0, 0, 0, 0.25);
@@ -245,10 +295,10 @@ kbd {
   justify-content: center;
   gap: var(--s-75);
   min-height: var(--tap);
-  padding: var(--s-75) var(--s-100);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--panel);
+  padding: var(--s-75) var(--s-200);
+  border: 1px solid var(--btn-line);
+  border-radius: var(--r-full);
+  background: var(--btn-bg);
   color: var(--text);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -360,6 +410,9 @@ kbd {
 
 /* ---------- header ---------- */
 
+/* backdrop-filter: write only the plain property. The build adds -webkit- itself; a hand-written -webkit- line after
+   it makes the minifier drop the plain one. */
+
 .header {
   position: sticky;
   top: 0;
@@ -371,8 +424,7 @@ kbd {
   padding: var(--s-100) var(--s-300);
   background: color-mix(in srgb, var(--bg) 85%, transparent);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--card-line);
 }
 
 .brand {
@@ -476,7 +528,7 @@ kbd {
 .xp-fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--progress);
   transform-origin: left center;
   transition: transform 900ms var(--ease);
 }
@@ -534,6 +586,7 @@ kbd {
   align-items: center;
   gap: var(--s-75);
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 /* display menu (theme + motion) */
@@ -894,10 +947,10 @@ kbd {
  */
 .card {
   position: relative;
-  padding: var(--s-100) var(--s-200) var(--s-100);
-  border-radius: var(--r-lg);
+  padding: var(--s-200);
+  border-radius: var(--r-card);
   background: var(--panel);
-  border: 1px solid color-mix(in srgb, var(--accent) calc(var(--age, 0) * 40%), var(--line));
+  border: 1px solid color-mix(in srgb, var(--accent) calc(var(--age, 0) * var(--card-edge)), var(--card-line));
   box-shadow:
     var(--shadow-sm),
     0 0 calc(var(--age, 0) * 14px) color-mix(in srgb, var(--accent) calc(var(--age, 0) * 30%), transparent);
@@ -1248,6 +1301,32 @@ kbd {
   color: var(--muted);
 }
 
+.type-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-50);
+  min-height: 24px;
+  padding: var(--s-25) var(--s-75);
+  border-radius: var(--r-full);
+  background: var(--chip-other);
+  color: var(--chip-ink);
+  font-size: var(--text-xs);
+  line-height: var(--lh-xs);
+  font-weight: 600;
+}
+
+.type-job {
+  background: var(--chip-job);
+}
+
+.type-project {
+  background: var(--chip-project);
+}
+
+.type-call {
+  background: var(--chip-call);
+}
+
 .status-badge {
   display: inline-flex;
   align-items: center;
@@ -1300,6 +1379,108 @@ kbd {
 
 /* ---------- home ---------- */
 
+/* Greeting card: the one big splash of colour (dark theme: lime to lavender to silver). */
+.hero {
+  max-width: 880px;
+  margin-bottom: var(--s-400);
+  padding: var(--s-300);
+  border: 1px solid var(--card-line);
+  border-radius: 28px;
+  background: var(--hero-bg);
+  color: var(--hero-ink);
+}
+
+.hero-date {
+  font-size: var(--text-sm);
+  line-height: var(--lh-sm);
+  font-weight: 500;
+}
+
+.hero-hello {
+  margin: var(--s-50) 0 var(--s-300);
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.hero-hello strong {
+  font-weight: 700;
+}
+
+.hero .stats {
+  flex-wrap: wrap;
+  gap: var(--s-100);
+  padding: var(--s-200);
+  border-radius: 20px;
+  background: var(--hero-panel);
+  color: var(--text);
+}
+
+.hero .level {
+  flex: 1 1 240px;
+}
+
+/* This week and Top 5 are separate cards, told apart by their icon colour and inner shapes. */
+.home-panel {
+  padding: var(--s-300);
+  border: 1px solid var(--card-line);
+  border-radius: var(--r-card);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.home-head .head-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+
+.week .head-icon {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.top5 .head-icon {
+  background: var(--pop);
+  color: var(--pop-ink);
+}
+
+.top5 .home-row {
+  border-color: transparent;
+  border-radius: var(--r-xl);
+  background: var(--row);
+  box-shadow: none;
+}
+
+.top5 .swipe {
+  border-radius: var(--r-xl);
+}
+
+.home-row {
+  position: relative;
+}
+
+.home-n {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--pop);
+  color: var(--pop-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-n + .home-row-main {
+  flex: 1;
+}
+
 .home {
   display: flex;
   flex-direction: column;
@@ -1310,12 +1491,16 @@ kbd {
 .home-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: var(--s-100);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-50) var(--s-100);
   margin-bottom: var(--s-100);
 }
 
 .home-head h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--s-100);
   font-size: var(--text-lg);
   line-height: var(--lh-lg);
   font-weight: 600;
@@ -1336,9 +1521,9 @@ kbd {
   align-items: center;
   gap: var(--s-200);
   padding: var(--s-100) var(--s-200);
-  border-radius: var(--r-lg);
+  border-radius: var(--r-xl);
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid var(--card-line);
   box-shadow: var(--shadow-sm);
   transition: box-shadow var(--base) var(--ease);
 }
@@ -1606,9 +1791,9 @@ kbd {
   max-height: calc(100vh - var(--s-600));
   overflow-y: auto;
   padding: var(--s-300);
-  border-radius: var(--r-xl);
+  border-radius: var(--r-card);
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid var(--card-line);
   box-shadow: var(--shadow-lg);
   animation: rise-in var(--slow) var(--ease);
 }
@@ -2307,7 +2492,6 @@ kbd {
     padding: var(--s-75) var(--s-200);
     background: color-mix(in srgb, var(--bg) 90%, transparent);
     backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--line);
     scrollbar-width: none;
   }
@@ -2337,7 +2521,6 @@ kbd {
     gap: var(--s-100);
     padding: var(--s-100) var(--s-200);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   .brand h1 {
@@ -2395,7 +2578,7 @@ kbd {
   }
 
   .card {
-    padding: var(--s-100);
+    padding: var(--s-200);
   }
 
   .home-row {
@@ -2439,12 +2622,6 @@ kbd {
 
   .toast {
     bottom: var(--s-200);
-  }
-}
-
-@media (max-width: 400px) {
-  .chip span:last-child {
-    display: none;
   }
 }
 
@@ -2941,10 +3118,10 @@ label.dl-check {
   align-items: center;
   gap: var(--s-25);
   min-height: 72px;
-  padding: var(--s-75) var(--s-25);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--panel);
+  padding: var(--s-100) var(--s-25);
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background: var(--row);
   color: var(--text);
   transition:
     border-color var(--fast) var(--ease),
@@ -2964,8 +3141,17 @@ label.dl-check {
 }
 
 .week-day[aria-selected='true'] {
-  background: var(--accent-soft);
+  background: var(--accent);
   border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.week-day[aria-selected='true'] .week-wd {
+  color: inherit;
+}
+
+.week-day[aria-selected='true'] .dot {
+  background: currentColor;
 }
 
 .week-wd {
@@ -3007,20 +3193,24 @@ label.dl-check {
 
 .week-count {
   position: absolute;
-  top: var(--s-50);
-  right: var(--s-50);
+  top: -4px;
+  right: -2px;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: var(--r-full);
+  background: var(--pop);
+  color: var(--pop-ink);
   font-size: var(--text-xs);
   line-height: var(--lh-xs);
-  color: var(--accent);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .week-list {
   margin-top: var(--s-100);
   padding: var(--s-100) var(--s-200);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--panel);
+  border-radius: var(--r-xl);
+  background: var(--row);
 }
 
 .week-list-head {
@@ -3229,8 +3419,9 @@ label.dl-check {
 
 /* ---------- phone nav: glass bubble + page wheel (under 640px only; see PhoneNav.jsx) ---------- */
 
-.phone-nav-bubble,
-.nav-overlay {
+.phone-dock,
+.nav-overlay,
+.swipe-hint {
   display: none;
 }
 
@@ -3245,7 +3436,6 @@ label.dl-check {
     border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
     box-shadow: 0 8px 32px rgba(12, 14, 20, 0.16), inset 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
     backdrop-filter: blur(18px) saturate(1.5);
-    -webkit-backdrop-filter: blur(18px) saturate(1.5);
   }
 
   /* No blur available: a more solid fill so text stays readable. */
@@ -3255,25 +3445,110 @@ label.dl-check {
     }
   }
 
-  .phone-nav-bubble {
+  /* The page pill and the round + (new card), within thumb reach. */
+  .phone-dock {
     position: fixed;
     left: 50%;
     bottom: calc(var(--s-200) + env(safe-area-inset-bottom, 0px));
     z-index: 35;
-    display: inline-flex;
+    display: flex;
     align-items: center;
     gap: var(--s-75);
     /* max-content: with left: 50% a fixed box would otherwise shrink to half the screen and clip its icons. */
     width: max-content;
-    min-height: 48px;
     max-width: calc(100vw - 2 * var(--s-200));
+    transform: translateX(-50%);
+  }
+
+  .phone-add {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--pop);
+    color: var(--pop-ink);
+    box-shadow: 0 8px 32px rgba(12, 14, 20, 0.24);
+  }
+
+  .header-add,
+  .header .stats {
+    display: none;
+  }
+
+  .home-panel,
+  .hero {
+    padding: 20px;
+  }
+
+  .top5 .home-row {
+    padding: var(--s-200);
+  }
+
+  /* The number sits beside the title instead of above it. */
+  .home-n {
+    position: absolute;
+    top: 14px;
+    left: var(--s-200);
+  }
+
+  .home-n + .home-row-main .home-row-title {
+    padding-left: 40px;
+  }
+
+  .swipe-hint {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-100);
+    margin-bottom: var(--s-300);
+    padding: var(--s-100) var(--s-200);
+    border-radius: var(--r-xl);
+    background: var(--panel);
+    color: var(--muted);
+  }
+
+  /* Cards: one wide main button and the ⋯ menu, which opens downwards and holds Move. */
+  .btn-next {
+    flex: 1;
+  }
+
+  .card-actions-right,
+  .board:not(.single) .card-actions-right {
+    flex: 0 0 auto;
+  }
+
+  .more-menu-list {
+    top: calc(100% + var(--s-50));
+    bottom: auto;
+  }
+
+  .swipe:has(.more-menu[open]) {
+    z-index: 5;
+  }
+
+  /* 16px: iOS zooms the page when a smaller select gets focus. */
+  .more-menu-list .move-select {
+    width: 100%;
+    max-width: none;
+    font-size: var(--text-base);
+  }
+
+  .phone-nav-bubble {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-75);
+    min-width: 0;
+    min-height: 48px;
     padding: 0 18px;
     border-radius: 999px;
     color: var(--text);
     font-size: var(--text-sm);
     font-weight: 600;
     white-space: nowrap;
-    transform: translateX(-50%);
   }
 
   .phone-nav-bubble > * {
@@ -3316,22 +3591,14 @@ label.dl-check {
     align-content: center;
     gap: var(--s-300);
     padding: var(--s-200);
-    /* Always dark (both themes): heavy frost so nothing behind is readable; white text stays AA. */
-    --wheel-accent: #9aa8ff;
+    /* Always dark (both themes), and dark enough that nothing behind is readable even without blur. No fade here:
+       opacity animation on a blurred layer is unreliable in Safari (the wheel fades instead). */
+    --wheel-accent: #c9c8f0;
     --wheel-line: rgba(255, 255, 255, 0.14);
     color-scheme: dark;
-    background: rgba(10, 12, 18, 0.78);
+    background: rgba(10, 12, 18, 0.95);
     backdrop-filter: blur(28px) saturate(1.4);
-    -webkit-backdrop-filter: blur(28px) saturate(1.4);
-    animation: fade-in var(--base) var(--ease);
     touch-action: none;
-  }
-
-  /* No blur available: a near-solid fill instead. */
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .nav-overlay {
-      background: rgba(10, 12, 18, 0.96);
-    }
   }
 
   /* A true circle: equal width and height, ~80% of the screen width, at most 340px (src/wheel.js). */
@@ -3384,7 +3651,6 @@ label.dl-check {
     border: 1px solid var(--wheel-line);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 6px 18px rgba(0, 0, 0, 0.28);
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
   .nav-bubble-name {
@@ -3506,7 +3772,7 @@ label.dl-check {
 
   .swipe {
     position: relative;
-    border-radius: var(--r-lg);
+    border-radius: var(--r-card);
   }
 
   /* The moving part sits above the coloured layer; vertical scrolling stays with the browser. */
@@ -3607,7 +3873,6 @@ label.dl-check {
     color: #fff;
     font-size: var(--text-sm);
     backdrop-filter: blur(20px) saturate(1.4);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
     animation: toast-up 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
@@ -3643,13 +3908,9 @@ label.dl-check {
     margin-right: auto;
   }
 
-  /* Reduced motion: no zoom, just a short fade for the overlay. */
-  :root[data-motion='reduce'] .nav-overlay {
-    animation: fade-in var(--fast) linear !important;
-  }
-
+  /* Reduced motion: no zoom, just a short fade for the wheel. */
   :root[data-motion='reduce'] .nav-wheel {
-    animation: none !important;
+    animation: fade-in var(--fast) linear !important;
   }
 }
 

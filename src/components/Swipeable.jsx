@@ -3,7 +3,7 @@ import { lockAxis, swipeOffset, swipeProgress, swipeResult } from '../swipe.js';
 import Icon from './Icon.jsx';
 
 /**
- * Phone swipe (under 640px) around a board card or a Home row: right = Done, left = Close (rules in src/swipe.js).
+ * Phone swipe (under 640px) around a board card or a Home row: right = Done, left = Move to Closed (rules in src/swipe.js).
  * Its last child is the part that moves. While dragging, styles are written straight to the DOM once per frame
  * (no React re-render), so it keeps up with the finger. Touch and pen only; a mostly vertical move stays a scroll.
  * Reduced motion: no spring or slide, the card just returns or the action runs.
@@ -143,8 +143,8 @@ export default function Swipeable({ as: Tag = 'div', className = '', canClose = 
         </span>
         {canClose && (
           <span className="swipe-label swipe-label-close">
-            Close
-            <Icon name="lock" size={22} weight="bold" />
+            Move to Closed
+            <Icon name="offers" size={22} weight="bold" />
           </span>
         )}
       </div>

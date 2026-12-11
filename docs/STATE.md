@@ -127,6 +127,14 @@ no state library. Local git repo on `main` (remote `origin`); pre-push hook enab
   by build and tests, not visually; backup of the previous look in `.backup/2026-12-09-phone-nav-look/`.
   Page pill: icons clipped on a real iPhone (fixed box with left: 50% shrank to half the screen); fixed with
   width: max-content + 18px side padding, label truncates first. Not yet re-checked on the phone.
+- Design pass (2026-12-11, not committed, not yet seen on a phone): new dark theme on every device (near-black, charcoal
+  borderless cards, lime/lavender/silver gradient on Home's hero and progress bars, pastel type chips, pill buttons; tokens at
+  the top of `src/styles.css`), light theme keeps its colors. Home opens with `Hero.jsx` (greeting + `Stats` from
+  `Header.jsx`; name from `displayName` in momentum.config.json), then This week and Top 5 as separate cards. Phones: round +
+  beside the page pill, Move inside the card's ⋯ menu, swipe left says "Move to Closed", one-time swipe hint
+  (`prefs.swipeHintSeen`). Left out: bottom tab bar.
+- Wheel text showing through (2026-12-11): the minifier dropped `backdrop-filter` when a `-webkit-` copy came after it.
+  Fixed, not committed: plain property only, overlay 95% dark. Not yet checked on the iPhone.
 - Card swipe (sessions 9-10) not yet tried on a real iPhone. A swipe that starts at the screen's
   left edge triggers Safari's back gesture (can't be stopped by the page). "Mark done" in the Edit sheet completes the
   saved card: unsaved edits in the sheet are dropped. Swipe is touch/pen only (a mouse in a narrow window can't swipe).

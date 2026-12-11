@@ -14,7 +14,8 @@ import {
 } from './lib.js';
 import { removeLocal, useBoardState, writeLocalOnce } from './storage.js';
 import { SyncChoice } from './components/SyncUi.jsx';
-import Header from './components/Header.jsx';
+import Header, { Stats } from './components/Header.jsx';
+import Hero from './components/Hero.jsx';
 import Column from './components/Column.jsx';
 import MomentumLog from './components/MomentumLog.jsx';
 import CardModal from './components/CardModal.jsx';
@@ -277,7 +278,7 @@ export default function App() {
     const key = progressKey(card.id, 'offers', Date.now());
     const paid = progress.some((p) => p.key === key);
     moveCard(id, 'offers', id);
-    showToast(`Closed: ${splitRole(card.title)}${paid ? '' : ` · +${PROGRESS.offers.points} pts`}`, {
+    showToast(`Moved to Closed: ${splitRole(card.title)}${paid ? '' : ` · +${PROGRESS.offers.points} pts`}`, {
       label: 'Undo',
       run: () =>
         setData((d) => ({
@@ -650,17 +651,17 @@ export default function App() {
     },
   };
 
+  const stats = (
+    <Stats level={level} points={points} streak={streak} doneToday={doneToday} todayCount={today.length} bumpKey={bumpKey} />
+  );
+  const addCard = () => setEditing({ column: pageDef.column ?? 'ideas' });
+
   return (
     <div className="app">
       <Header
-        level={level}
-        points={points}
-        streak={streak}
-        doneToday={doneToday}
-        todayCount={today.length}
-        bumpKey={bumpKey}
+        stats={page === 'home' ? null : stats}
         onSurprise={surpriseMe}
-        onAdd={() => setEditing({ column: pageDef.column ?? 'ideas' })}
+        onAdd={addCard}
         prefs={prefs}
         onTheme={(theme) => setPref('theme', theme)}
         onToggleMotion={toggleMotion}
@@ -672,7 +673,7 @@ export default function App() {
       <div className="shell">
         <Sidebar page={page} counts={pageCounts} onGo={go} />
         {/* Under 640px the sidebar is hidden and this floating bubble + wheel takes its place. */}
-        <PhoneNav page={page} counts={pageCounts} onGo={go} />
+        <PhoneNav page={page} counts={pageCounts} onGo={go} onAdd={addCard} />
 
         <main className={`layout ${showLog && !logBelow ? '' : 'no-log'}`}>
           <div className="page">
@@ -681,8 +682,19 @@ export default function App() {
                 <Icon name={pageDef.id} size={24} /> {pageDef.title}
               </h2>
             )}
+            {page === 'home' && <Hero now={now}>{stats}</Hero>}
             {demoOn && (page === 'home' || page === 'board' || pageDef.column) && (
               <p className="muted page-intro">Example cards. Add your own, or import a board file, and they go away.</p>
+            )}
+
+            {/* Phones only (hidden by CSS on wider screens), until dismissed. */}
+            {!prefs.swipeHintSeen && shownCards.length > 0 && (page === 'home' || pageDef.column) && (
+              <p className="swipe-hint">
+                <span>Swipe a card right when it's done, left to move it to Closed.</span>
+                <button className="btn" onClick={() => setPref('swipeHintSeen', true)}>
+                  Got it
+                </button>
+              </p>
             )}
 
             {page === 'home' && (

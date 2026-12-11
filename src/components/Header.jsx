@@ -79,13 +79,55 @@ function DisplayMenu({ prefs, onTheme, onToggleMotion, onExport, onImport }) {
   );
 }
 
+/** Level bar, streak and today's count: in Home's hero, and in the header on other pages (wider screens). */
+export function Stats({ level, points, streak, doneToday, todayCount, bumpKey }) {
+  return (
+    <div className="stats">
+      <div className="level" title={`${points} total points · ${level.need - level.into} to level ${level.level + 1}`}>
+        <span className="level-badge" key={`lvl-${level.level}`}>
+          LV <strong>{level.level}</strong>
+        </span>
+        <div className="xp">
+          <div className="xp-meta">
+            <span>{points} pts</span>
+            <span className="muted">
+              {level.into}/{level.need}
+            </span>
+          </div>
+          <div className="xp-track">
+            <div className="xp-fill" style={{ transform: `scaleX(${level.pct})` }} />
+            {/* re-keyed on each completion so the flash animation replays */}
+            {bumpKey > 0 && <span className="xp-flash" key={bumpKey} />}
+          </div>
+        </div>
+      </div>
+
+      <span
+        className={`chip streak ${doneToday ? 'lit' : streak ? 'pending' : ''}`}
+        title={
+          doneToday
+            ? 'Streak secured for today'
+            : streak
+              ? 'Complete something today to keep your streak'
+              : 'Complete a task to start a streak'
+        }
+      >
+        <Icon name="streak" size={16} weight={doneToday ? 'fill' : 'regular'} className="flame" />
+        <strong>{streak}</strong>
+        <span>day{streak === 1 ? '' : 's'}</span>
+      </span>
+
+      <span className="chip" title="Steps completed today">
+        <Icon name="today" size={16} />
+        <strong>{todayCount}</strong>
+        <span>today</span>
+      </span>
+    </div>
+  );
+}
+
 export default function Header({
-  level,
-  points,
-  streak,
-  doneToday,
-  todayCount,
-  bumpKey,
+  stats,
   onSurprise,
   onAdd,
   prefs,
@@ -107,47 +149,7 @@ export default function Header({
         </div>
       </div>
 
-      <div className="stats">
-        <div className="level" title={`${points} total points · ${level.need - level.into} to level ${level.level + 1}`}>
-          <span className="level-badge" key={`lvl-${level.level}`}>
-            LV <strong>{level.level}</strong>
-          </span>
-          <div className="xp">
-            <div className="xp-meta">
-              <span>{points} pts</span>
-              <span className="muted">
-                {level.into}/{level.need}
-              </span>
-            </div>
-            <div className="xp-track">
-              <div className="xp-fill" style={{ transform: `scaleX(${level.pct})` }} />
-              {/* re-keyed on each completion so the flash animation replays */}
-              {bumpKey > 0 && <span className="xp-flash" key={bumpKey} />}
-            </div>
-          </div>
-        </div>
-
-        <span
-          className={`chip streak ${doneToday ? 'lit' : streak ? 'pending' : ''}`}
-          title={
-            doneToday
-              ? 'Streak secured for today'
-              : streak
-                ? 'Complete something today to keep your streak'
-                : 'Complete a task to start a streak'
-          }
-        >
-          <Icon name="streak" size={16} weight={doneToday ? 'fill' : 'regular'} className="flame" />
-          <strong>{streak}</strong>
-          <span>day{streak === 1 ? '' : 's'}</span>
-        </span>
-
-        <span className="chip" title="Steps completed today">
-          <Icon name="today" size={16} />
-          <strong>{todayCount}</strong>
-          <span>today</span>
-        </span>
-      </div>
+      {stats}
 
       <div className="header-actions">
         {/* The public build has no server, so nothing to show here. */}
@@ -163,7 +165,7 @@ export default function Header({
           <Icon name="surprise" size={18} />
           <span className="hide-sm">Surprise me</span>
         </button>
-        <button className="btn btn-primary" onClick={onAdd}>
+        <button className="btn btn-primary header-add" onClick={onAdd}>
           <Icon name="plus" size={16} weight="bold" />
           New card
         </button>

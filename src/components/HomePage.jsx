@@ -1,6 +1,6 @@
 import { formatAge, formatDue } from '../lib.js';
 import { fitOf } from '../careerOps.js';
-import { FitBadge } from './Badges.jsx';
+import { FitBadge, TypeChip } from './Badges.jsx';
 import { PostingRow, SkeletonRows, isNewJob, newestPostings } from './CareerOpsTrays.jsx';
 import { splitTitle } from './Card.jsx';
 import Icon from './Icon.jsx';
@@ -41,19 +41,25 @@ export function followUps(cards, now) {
   return cards.filter((c) => c.column === 'follow-up' || quiet(c));
 }
 
-/** `swipe` (Top 5 only): { onDone, onClose } for the phone swipe, same actions as on board cards. */
-function Row({ card, now, why, action, swipe }) {
+/** Top 5 only: `n` is the row's number, `swipe` { onDone, onClose } the phone swipe (same actions as on board cards). */
+function Row({ card, now, why, action, swipe, n }) {
   const { role, company } = splitTitle(card);
   const phone = usePhone();
   const Tag = phone && swipe ? 'div' : 'li';
   const row = (
     <Tag className="home-row" data-nav="" tabIndex={0}>
+      {n && (
+        <span className="home-n" aria-hidden="true">
+          {n}
+        </span>
+      )}
       <div className="home-row-main">
         <button className="home-row-title" onClick={action.open}>
           {role}
           {company && <span className="muted"> @ {company}</span>}
         </button>
         <div className="job-meta">
+          <TypeChip type={card.type} />
           {card.co && <FitBadge job={card.co} />}
           {card.co?.freshness && (
             <span className="source-label">
@@ -114,9 +120,14 @@ export default function HomePage({
     <div className="home">
       <WeekStrip deadlines={deadlines} cards={cards} now={now} onGo={onGo} />
 
-      <section className="home-section">
+      <section className="home-section home-panel top5">
         <div className="home-head">
-          <h2>Top 5 to act on today</h2>
+          <h2>
+            <span className="head-icon">
+              <Icon name="spotlight" size={18} weight="fill" />
+            </span>
+            Top 5 to act on today
+          </h2>
           <button className="link-btn" onClick={() => onGo('queue')}>
             See the whole queue
           </button>
@@ -125,9 +136,10 @@ export default function HomePage({
           <p className="empty">Your queue is clear. Add roles from Postings, or wait for career-ops evaluations.</p>
         ) : (
           <ol className="home-list">
-            {top.map((c) => (
+            {top.map((c, i) => (
               <Row
                 key={c.id}
+                n={i + 1}
                 card={c}
                 now={now}
                 why={c.column === 'deadlines' ? 'Deadline' : `In queue ${formatAge(now - c.createdAt)}`}

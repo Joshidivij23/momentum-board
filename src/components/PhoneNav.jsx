@@ -5,7 +5,7 @@ import Icon from './Icon.jsx';
 
 /**
  * Phone nav (screens under 640px; the sidebar is hidden there by CSS). One floating glass bubble shows the
- * current page; tapping it opens a wheel of every page. Drag to spin (a flick coasts, then settles with one
+ * current page, with a round + (new card) beside it; tapping the bubble opens a wheel of every page. Drag to spin (a flick coasts, then settles with one
  * item at the top), tap a bubble to go there. Tap outside, swipe down outside, or Escape closes it.
  * Reduced motion: the wheel follows your finger but doesn't coast or animate, and the overlay only fades.
  */
@@ -19,7 +19,7 @@ const VELOCITY_WINDOW_MS = 100;
 
 const reducedMotion = () => document.documentElement.dataset.motion === 'reduce';
 
-export default function PhoneNav({ page, counts, onGo }) {
+export default function PhoneNav({ page, counts, onGo, onAdd }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef(null);
   const current = PAGES.find((p) => p.id === page) ?? PAGES[0];
@@ -40,19 +40,24 @@ export default function PhoneNav({ page, counts, onGo }) {
 
   return (
     <>
-      <button
-        ref={triggerRef}
-        className="phone-nav-bubble glass"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={`${current.title}${counts[current.id] != null ? `, ${counts[current.id]}` : ''}. Open page wheel`}
-        onClick={() => setOpen(true)}
-      >
-        <Icon name={current.id} size={18} weight="fill" />
-        <span>{current.title}</span>
-        {counts[current.id] != null && <span className="count">{counts[current.id]}</span>}
-        <Icon name="caret-down" size={14} className="phone-nav-caret" />
-      </button>
+      <div className="phone-dock">
+        <button
+          ref={triggerRef}
+          className="phone-nav-bubble glass"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={`${current.title}${counts[current.id] != null ? `, ${counts[current.id]}` : ''}. Open page wheel`}
+          onClick={() => setOpen(true)}
+        >
+          <Icon name={current.id} size={18} weight="fill" />
+          <span>{current.title}</span>
+          {counts[current.id] != null && <span className="count">{counts[current.id]}</span>}
+          <Icon name="caret-down" size={14} className="phone-nav-caret" />
+        </button>
+        <button className="phone-add" aria-label="New card" onClick={onAdd}>
+          <Icon name="plus" size={22} weight="bold" />
+        </button>
+      </div>
       {open && (
         <NavWheel
           page={page}

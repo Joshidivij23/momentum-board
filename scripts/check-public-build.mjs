@@ -52,6 +52,7 @@ const rules = [
 // Your own settings, where they differ from the fake defaults (checked raw and as they look inside a JS string).
 const mine = havePrivate(CONFIG_FILE, 'momentum.config.json') ? loadConfigFile() : {};
 const personal = [
+  ['your displayName', mine.displayName],
   ['your graduation date', mine.graduation !== DEFAULTS.graduation && mine.graduation],
   ...Object.entries(mine.keywords ?? {}).map(([k, v]) => [`your keywords.${k}`, v !== DEFAULTS.keywords[k] && v]),
   ...Object.entries(mine.roleLabels ?? {}).map(([k, v]) => [`your roleLabels.${k}`, v !== DEFAULTS.roleLabels[k] && v]),

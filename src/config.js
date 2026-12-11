@@ -15,6 +15,7 @@
 
 // Fake example values; keep in step with momentum.config.example.json (a test checks this).
 export const DEFAULTS = {
+  displayName: '', // shown in Home's greeting; empty = no name
   graduation: '2027-05', // YYYY-MM
   payFloor: 50000,
   payTarget: 70000,
@@ -42,7 +43,7 @@ export const DEFAULTS = {
 };
 
 /** Settings that may go into the browser bundle (paths stay on this PC). */
-export const BROWSER_KEYS = ['graduation', 'payFloor', 'payTarget', 'maxYears', 'homeZone', 'keywords', 'roleLabels'];
+export const BROWSER_KEYS = ['displayName', 'graduation', 'payFloor', 'payTarget', 'maxYears', 'homeZone', 'keywords', 'roleLabels'];
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -74,6 +75,7 @@ export function resolveConfig(raw) {
   const kw = isObj(c.keywords) ? c.keywords : {};
   const labels = isObj(c.roleLabels) ? c.roleLabels : {};
   return {
+    displayName: str(c.displayName, DEFAULTS.displayName),
     graduation: typeof c.graduation === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(c.graduation) ? c.graduation : DEFAULTS.graduation,
     payFloor: num(c.payFloor, DEFAULTS.payFloor),
     payTarget: num(c.payTarget, DEFAULTS.payTarget),

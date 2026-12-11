@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { COLUMNS, TYPES, ageEnergy, ageStyle, ageTier, formatAge, formatDue } from '../lib.js';
 import { cleanTitle, freshnessTitle, isBlocker } from '../careerOps.js';
-import { FitBadge } from './Badges.jsx';
+import { FitBadge, TypeChip } from './Badges.jsx';
 import Icon from './Icon.jsx';
 import Swipeable, { usePhone } from './Swipeable.jsx';
 
@@ -117,6 +117,24 @@ export default function Card({
     .filter(Boolean)
     .join(' ');
 
+  // Beside the ⋯ menu on wide screens, inside it on phones.
+  const moveSelect = (
+    <select
+      className="move-select"
+      value=""
+      aria-label="Move to page"
+      title="Move to… (keys 1–6)"
+      onChange={(e) => e.target.value && onMove(e.target.value)}
+    >
+      <option value="">Move…</option>
+      {COLUMNS.filter((c) => c.id !== card.column).map((c) => (
+        <option key={c.id} value={c.id}>
+          {c.title}
+        </option>
+      ))}
+    </select>
+  );
+
   const article = (
     <article
       id={`card-${card.id}`}
@@ -159,6 +177,7 @@ export default function Card({
       {company && <p className="card-company">{company}</p>}
 
       <div className="job-meta">
+        <TypeChip type={card.type} />
         {card.co ? (
           <FitBadge job={card.co} />
         ) : (
@@ -203,20 +222,7 @@ export default function Card({
         )}
 
         <div className="card-actions-right">
-          <select
-            className="move-select"
-            value=""
-            aria-label="Move to page"
-            title="Move to… (keys 1–6)"
-            onChange={(e) => e.target.value && onMove(e.target.value)}
-          >
-            <option value="">Move…</option>
-            {COLUMNS.filter((c) => c.id !== card.column).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
-          </select>
+          {!phone && moveSelect}
           <details className="more-menu">
             <summary className="icon-btn" aria-label="More actions" title="More">
               <Icon name="more" size={20} weight="bold" />
@@ -236,6 +242,7 @@ export default function Card({
                 <Icon name="edit" size={16} />
                 Edit
               </button>
+              {phone && <div onClick={(e) => e.stopPropagation()}>{moveSelect}</div>}
               <button className="danger" onClick={onDelete}>
                 <Icon name="trash" size={16} />
                 Delete
@@ -247,7 +254,7 @@ export default function Card({
     </article>
   );
 
-  // Phones: swipe right = Done, left = Close (see Swipeable.jsx). Desktop is unchanged.
+  // Phones: swipe right = Done, left = Move to Closed (see Swipeable.jsx). Desktop is unchanged.
   if (!phone) return article;
   return (
     <Swipeable

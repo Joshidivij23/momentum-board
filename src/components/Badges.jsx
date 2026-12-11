@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { fitOf, isBlocker } from '../careerOps.js';
+import { TYPES } from '../lib.js';
 import MatchBreakdown from './MatchBreakdown.jsx';
 import Icon from './Icon.jsx';
 
@@ -50,6 +51,19 @@ export function FitBadge({ job }) {
     >
       <span className="score-num">{fit.score}</span>
       <span className="score-of">/5</span>
+    </span>
+  );
+}
+
+const TYPE_ICONS = { job: 'apply', project: 'project', call: 'call', other: 'other' };
+
+/** What kind of card it is: a pastel chip with an icon and a word (never colour alone). */
+export function TypeChip({ type }) {
+  const id = TYPES[type] ? type : 'other';
+  return (
+    <span className={`type-chip type-${id}`}>
+      <Icon name={TYPE_ICONS[id]} size={14} />
+      {TYPES[id].label}
     </span>
   );
 }
