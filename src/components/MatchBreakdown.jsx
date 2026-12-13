@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icon.jsx';
+import { isSampleProfile } from '../careerOps.js';
 
 const HAVE = { proven: 'used in your work or projects', listed: 'in your Skills list', related: 'you have a related skill' };
 
@@ -115,8 +116,10 @@ export default function MatchBreakdown({ job, match, onClose }) {
             job.score != null &&
             `career-ops' quick pre-screen rank was ${job.score}/5 (from the title and a short snippet); this score reads the full description. `}
           {match.thin && 'The description is short, so this score is less certain. '}
-          Rule-based match against your career-ops CV and profile, not an AI evaluation. For a role you are serious
-          about, run it through career-ops: its score replaces this one after the next sync.
+          {isSampleProfile()
+            ? 'Rule-based match against a made-up sample candidate (embedded C, STM32, FreeRTOS), not an AI evaluation. On your own PC it scores against your CV instead.'
+            : `Rule-based match against your career-ops CV and profile, not an AI evaluation. For a role you are serious
+          about, run it through career-ops: its score replaces this one after the next sync.`}
         </p>
 
         <div className="modal-actions">

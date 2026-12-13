@@ -38,12 +38,13 @@ export function SkeletonRows({ count = 4 }) {
 
 export function PostingRow({ job, isNew, onAdd, onSkip, onRestore, onRemove, onEdit, children }) {
   const phone = usePhone();
+  const example = job.source === 'example'; // made-up role (public demo): its link goes nowhere, so none is shown
   // Shortcuts while the row has focus: o/Enter open posting, q queue, a applied, s skip.
   const onKeyDown = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     let handled = true;
-    if ((k === 'enter' && e.target === e.currentTarget) || k === 'o') window.open(job.url, '_blank', 'noreferrer');
+    if (((k === 'enter' && e.target === e.currentTarget) || k === 'o') && !example) window.open(job.url, '_blank', 'noreferrer');
     else if (k === 'q' && onAdd) onAdd(job, 'ideas');
     else if (k === 'a' && onAdd) onAdd(job, 'applied');
     else if (k === 's' && onSkip) onSkip(job);
@@ -56,7 +57,7 @@ export function PostingRow({ job, isNew, onAdd, onSkip, onRestore, onRemove, onE
       <div className="co-row-main">
         <div className="co-row-title">
           {isNew && <span className="new-chip">New</span>}
-          {phone ? (
+          {phone && !example ? (
             <a className="co-link" href={job.url} target="_blank" rel="noreferrer">
               <strong>{job.title}</strong>
             </a>
@@ -65,6 +66,7 @@ export function PostingRow({ job, isNew, onAdd, onSkip, onRestore, onRemove, onE
           )}
           {job.company && <span className="muted"> @ {job.company}</span>}
           {job.source === 'you' && <span className="mine-chip">Added by you</span>}
+          {job.source === 'example' && <span className="mine-chip">Example</span>}
         </div>
         <div className="job-meta">
           <FitBadge job={job} />
@@ -83,10 +85,12 @@ export function PostingRow({ job, isNew, onAdd, onSkip, onRestore, onRemove, onE
         <PhoneActions {...{ job, onAdd, onSkip, onRestore, onRemove, onEdit }} />
       ) : (
         <div className="co-row-actions">
-          <a className="link-btn" href={job.url} target="_blank" rel="noreferrer">
-            Open
-            <Icon name="external" size={14} />
-          </a>
+          {!example && (
+            <a className="link-btn" href={job.url} target="_blank" rel="noreferrer">
+              Open
+              <Icon name="external" size={14} />
+            </a>
+          )}
           {onAdd && (
             <>
               <button className="btn" onClick={() => onAdd(job, 'ideas')} title="Add to Queue (q)">
@@ -149,10 +153,12 @@ function PhoneActions({ job, onAdd, onSkip, onRestore, onRemove, onEdit }) {
           <Icon name="more" size={20} weight="bold" />
         </summary>
         <div className="more-menu-list" onClick={(e) => e.currentTarget.parentElement.removeAttribute('open')}>
-          <button onClick={() => window.open(job.url, '_blank', 'noreferrer')}>
-            <Icon name="external" size={16} />
-            Open posting
-          </button>
+          {job.source !== 'example' && (
+            <button onClick={() => window.open(job.url, '_blank', 'noreferrer')}>
+              <Icon name="external" size={16} />
+              Open posting
+            </button>
+          )}
           {onAdd && (
             <button onClick={() => onAdd(job, 'applied')}>
               <Icon name="applied" size={16} />
@@ -271,7 +277,9 @@ export default function CareerOpsList({
   const newCount = jobs.filter((j) => isNewJob(feed, j)).length;
   // Links you added get their own section at the top so they don't get lost among the scan results.
   const mine = jobs.filter((j) => j.source === 'you');
-  const scanned = jobs.filter((j) => j.source !== 'you');
+  // Public build, empty board: example postings (src/demo.js) scored against the sample candidate.
+  const examples = jobs.filter((j) => j.source === 'example');
+  const scanned = jobs.filter((j) => j.source !== 'you' && j.source !== 'example');
   const rows = (list) => (
     <ul>
       {list.map((j) => (
@@ -325,6 +333,16 @@ export default function CareerOpsList({
           <kbd>o</kbd> open
         </span>
       </div>
+      {examples.length > 0 && (
+        <>
+          <h3 className="co-subhead">Examples ({examples.length})</h3>
+          <p className="muted">
+            Made-up roles scored against a sample candidate. Tap a score to see why. Add your own and the examples go
+            away.
+          </p>
+          {rows(examples)}
+        </>
+      )}
       <div className="my-postings">
         <h3 className="co-subhead">Your postings ({mine.length})</h3>
         {adder}

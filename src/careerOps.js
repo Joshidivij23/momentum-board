@@ -3,6 +3,11 @@ import { dayKey, uid } from './lib.js';
 import { computeFreshness, flagsFromText } from './postingRules.js';
 import { flagsFromMatch, scoreJd } from './jdScore.js';
 import { config, keywordRe } from './config.js';
+import { DEMO_PROFILE } from './demo.js';
+
+/* global __PUBLIC__ */
+// Public build (GitHub Pages): no career-ops feed at all, only the postings you add yourself.
+const IS_PUBLIC = typeof __PUBLIC__ !== 'undefined' && __PUBLIC__;
 
 export const CO_FEED_URL = '/career-ops-feed.json'; // written by `npm run sync` (scripts/sync-career-ops.mjs)
 
@@ -25,14 +30,18 @@ export function urlKey(raw) {
 /* ---------- your profile (feed.profile, for the JD match score) ---------- */
 
 const PROFILE_KEY = 'momentum-board/profile'; // last profile seen, so scores still work offline
-let profile = (() => {
-  try {
-    return JSON.parse(localStorage.getItem(PROFILE_KEY)) ?? null;
-  } catch {
-    return null;
-  }
-})();
+// The public build has no sync, so it scores against a made-up sample candidate (src/demo.js) instead.
+let profile =
+  (() => {
+    try {
+      return JSON.parse(localStorage.getItem(PROFILE_KEY)) ?? null;
+    } catch {
+      return null;
+    }
+  })() ?? (IS_PUBLIC ? DEMO_PROFILE : null);
 export const getProfile = () => profile;
+/** True while scores use the sample candidate (public build), so the UI can say so. */
+export const isSampleProfile = () => !!profile?.sample;
 function setProfile(p) {
   if (!p) return;
   profile = p;
@@ -86,9 +95,6 @@ function withJdFlags(feed) {
 
 const FEED_CHECK_MS = 5 * 60 * 1000;
 
-/* global __PUBLIC__ */
-// Public build (GitHub Pages): no career-ops feed at all, only the postings you add yourself.
-const IS_PUBLIC = typeof __PUBLIC__ !== 'undefined' && __PUBLIC__;
 const NO_FEED = { feed: { jobs: [], generatedAt: new Date(0).toISOString(), answers: null, local: true }, error: false, refresh: null, checking: false, checkedAt: null };
 const useNoFeed = () => NO_FEED;
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { companyFromUrl, getProfile, myPostingFrom } from '../careerOps.js';
+import { companyFromUrl, getProfile, isSampleProfile, myPostingFrom } from '../careerOps.js';
 import { FitBadge, FlagChip } from './Badges.jsx';
 import Icon from './Icon.jsx';
 
@@ -121,7 +121,9 @@ export default function AddPosting({ onAdd, check, editing, onSave, onDone }) {
             ))}
           {!preview.description && (
             <span className="muted">
-              {getProfile()
+              {isSampleProfile()
+                ? 'Paste the description to score it against the sample candidate.'
+                : getProfile()
                 ? 'Paste the description to score it against your CV.'
                 : 'Run npm run sync once so the dashboard has your CV to score against.'}
             </span>

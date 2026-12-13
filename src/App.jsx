@@ -51,7 +51,7 @@ import {
   prunePreImport,
   readImport,
 } from './boardBackup.js';
-import { demoCards, isDemo as isDemoCard, showDemo } from './demo.js';
+import { demoCards, demoPostings, isDemo as isDemoCard, showDemo } from './demo.js';
 import { registerServiceWorker } from './pwa.js';
 
 const BACKUP_KEY = 'momentum-board/v1-backup-2026-10-30'; // full copy taken once, before the demo cards were removed
@@ -101,7 +101,8 @@ export default function App() {
   const { feed: careerOpsFeed, error: coError, refresh: refreshFeed, checking: feedChecking } = useCareerOpsFeed();
   // Career-ops postings plus the ones you added yourself (data.myPostings, synced like cards).
   const myPostings = data.myPostings ?? [];
-  const coFeed = withMyPostings(careerOpsFeed, myPostings);
+  // While the public board is empty it also lists example postings (never saved), each with a JD match to open.
+  const coFeed = withMyPostings(careerOpsFeed, demoOn ? demoPostings(now) : myPostings);
   const { prefs, toggleMotion, setPref } = usePrefs();
   const [page, go] = usePage();
   const pageDef = PAGES.find((p) => p.id === page);
@@ -395,8 +396,10 @@ export default function App() {
   /** Title click: career-ops roles open the assisted-apply panel, everything else the card editor. */
   const openCard = (card) => (card.co ? setApplyingId(card.id) : setEditing({ card }));
   // Example cards can't be opened, moved, done or deleted: they aren't on the board.
-  const demoNotice = () => showToast('This is an example card. Add your own and the examples go away.');
+  const demoNotice = () => showToast('This is an example. Add your own and the examples go away.');
   const demoGuard = (fn) => (cardOrId, ...rest) => (isDemoCard(cardOrId) ? demoNotice() : fn(cardOrId, ...rest));
+  // Example postings are keyed demo-posting-N: queueing or skipping one only explains the examples.
+  const demoPostingGuard = (fn) => (job, ...rest) => (isDemoCard(job?.key) ? demoNotice() : fn(job, ...rest));
 
   // Postings rows aren't cards; this puts one on the board (Queue or Applied). Board only, never career-ops.
   const onBoardKeys = new Set(
@@ -713,7 +716,7 @@ export default function App() {
                 onAction={demoGuard(cardAction)}
                 onComplete={demoGuard(completeCard)}
                 onCloseCard={demoGuard(closeCard)}
-                onAdd={addFromFeed}
+                onAdd={demoPostingGuard(addFromFeed)}
                 onGo={go}
                 deadlines={deadlines}
               />
@@ -740,8 +743,8 @@ export default function App() {
                 kind={pageDef.feed}
                 onBoard={onBoardKeys}
                 dismissed={dismissed}
-                onAdd={addFromFeed}
-                onSkip={skipPosting}
+                onAdd={demoPostingGuard(addFromFeed)}
+                onSkip={demoPostingGuard(skipPosting)}
                 onRestore={restorePosting}
                 onRemove={removeMyPosting}
                 addMine={{ onAdd: addMyPosting, onSave: saveMyPosting, check: checkMyPosting }}

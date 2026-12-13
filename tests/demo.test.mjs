@@ -45,3 +45,30 @@ test('merge-importing into an empty board brings only the file, never demo cards
 test('the demo can be switched off (normal PC build)', () => {
   assert.deepEqual(visibleCards(empty(), { enabled: false }), []);
 });
+
+/* ---------- example postings + sample candidate: the public demo's JD match ---------- */
+
+import { DEMO_PROFILE, demoPostings } from '../src/demo.js';
+import { scoreJd } from '../src/jdScore.js';
+
+test('example postings are fake, keyed as demo and never on a real job board', () => {
+  const list = demoPostings(T);
+  assert.equal(list.length, 3);
+  for (const p of list) {
+    assert.ok(isDemo(p.key));
+    assert.equal(p.company, 'Example Co');
+    assert.match(p.url, /^https:\/\/example\.com\//);
+    assert.equal(p.status, 'pending');
+  }
+  assert.equal(DEMO_PROFILE.sample, true);
+});
+
+test('the examples show the range: a strong fit, a maybe, and one capped by export control', () => {
+  const [strong, maybe, capped] = demoPostings(T).map((p) => scoreJd(p.description, p, DEMO_PROFILE));
+  assert.equal(strong.band.label, 'Strong');
+  assert.deepEqual(strong.gates, []);
+  assert.ok(maybe.score >= 3 && maybe.score < 4, `maybe scored ${maybe.score}`);
+  assert.ok(maybe.skills.related.length > 0 && maybe.skills.missing.length > 0, 'shows related and missing skills');
+  assert.equal(capped.gates[0].id, 'export-control');
+  assert.equal(capped.score, 1);
+});
