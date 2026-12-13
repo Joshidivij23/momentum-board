@@ -12,6 +12,8 @@ missing, and which rule capped it, with a quote from the posting.
 **[Live demo](https://joshidivij23.github.io/momentum-board/)**: no sign-up needed. Open **Postings** and tap a score to
 see why a role got it. The demo scores against a made-up sample candidate, and anything you add stays in your browser.
 
+https://github.com/user-attachments/assets/f6fd71d0-821b-4c65-8718-c769dabc70d6
+
 | Why a role scored 4.9 | The app on a phone |
 |---|---|
 | <img src="docs/screenshots/match-breakdown.png" alt="JD match breakdown: 4.9 of 5, Strong, with the four weighted parts and the matched, related and missing skills" width="320"> | <img src="docs/demo.gif" alt="Demo: spinning the page dial to Deadlines, then swiping a card to close it and undoing" width="320"> |

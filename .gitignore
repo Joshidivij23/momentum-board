@@ -31,3 +31,6 @@ docs/STATE.md
 
 # public (GitHub Pages) build output
 dist-public/
+
+# private feature inventory (working notes, like docs/STATE.md)
+docs/FEATURE-INVENTORY.md
