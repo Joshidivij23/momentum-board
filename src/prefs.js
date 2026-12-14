@@ -11,6 +11,7 @@ export function usePrefs() {
   const [prefs, setPrefs] = usePersistentState(PREFS_KEY, () => ({
     theme: 'system',
     reduceMotion: osReducedMotion(),
+    menuHand: 'right', // which corner the phone page dial sits in
   }));
 
   useEffect(() => {

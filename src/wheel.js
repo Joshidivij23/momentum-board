@@ -1,70 +1,53 @@
 /**
- * Geometry and motion for the phone nav wheel (src/components/PhoneNav.jsx). Angles are degrees, 0 = the
- * selected spot at the top, clockwise. `spin` is how far the whole ring is turned; item i sits at i * step + spin.
+ * Geometry and motion for the phone nav corner dial (src/components/PhoneNav.jsx). The dial's centre sits just off
+ * the bottom corner on the holding hand's side, so only about a quarter of the ring shows and the thumb stays inside
+ * the arc. `pos` is a place on the page list (0 = Home … n - 1 = All, fractions while it moves); the page at `pos`
+ * sits at the selected spot. Angles are screen degrees: 0 = right, clockwise (y points down), as Math.atan2 gives.
  *
  * Plain ESM with no imports so Node tests can load it directly.
  */
 
-export const ITEM = 44; // icon button, px
-export const MAX_DIAMETER = 288;
-export const WIDTH_SHARE = 0.66;
-export const FAN_OUT = 36; // px from the raised segment to the middle of the labels (connector + half a label)
-// The dial is drawn 220 units wide: ring 52–100 from the centre; the selected segment is raised to 108.
-export const DIAL = { size: 220, inner: 52, outer: 100, mid: 76, raised: 108 };
+export const STEP = 22; // degrees between neighbouring pages
+export const TILT = 18; // the selected spot: degrees from straight up, toward the open side of the screen
+export const EDGE = 8; // px the centre sits past the side of the screen
+export const LIFT = 96; // px from the bottom of the screen (plus the safe-area inset) up to the centre
+export const SHOW = 3.6; // pages further than this many places from the selection are not drawn
+export const STRETCH = 0.4; // most places the list gives when pulled past either end
 export const TAU_MS = 325; // how quickly a flick slows down (time constant of the decay)
+export const DRAG_TOP = 0.4; // the drag surface is the screen below this share of its height (under the big title)
+export const DEAD_ZONE = 56; // px around the centre where the angle jumps about, so moves there are ignored
+export const TAP_SLOP = 6; // px of movement before a touch counts as a drag
+export const SWIPE_CLOSE = 60; // px down, starting above the drag surface, to close
 
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const mod = (a, n) => ((a % n) + n) % n;
 
-/** Dial diameter for a screen width, the radius of the circle the icon centres sit on, and that of the label arc. */
-export function wheelSize(viewportWidth) {
-  const diameter = Math.min(viewportWidth * WIDTH_SHARE, MAX_DIAMETER);
-  const unit = diameter / DIAL.size;
-  return { diameter, radius: unit * DIAL.mid, fanRadius: unit * DIAL.raised + FAN_OUT };
-}
+/** Radius of the circle the bubble centres sit on. */
+export const ringRadius = (viewportWidth) => Math.min(0.52 * viewportWidth, 210);
 
-/** Outline of one ring segment (dial units), centred on 3 o'clock, with a gap each side. */
-export function segmentPath(n, gapDeg = 1.4) {
-  const half = ((180 / n - gapDeg) * Math.PI) / 180;
-  const at = (radius, a) => `${(radius * Math.cos(a)).toFixed(2)} ${(radius * Math.sin(a)).toFixed(2)}`;
-  const { inner, outer } = DIAL;
-  return `M${at(outer, -half)}A${outer} ${outer} 0 0 1 ${at(outer, half)}L${at(inner, half)}A${inner} ${inner} 0 0 0 ${at(inner, -half)}Z`;
-}
+/** Where the dial's centre is on screen: just past the side edge of the holding hand, LIFT px up from the bottom. */
+export const dialCentre = (viewportWidth, viewportHeight, hand = 'right', bottomInset = 0) => ({
+  x: hand === 'left' ? -EDGE : viewportWidth + EDGE,
+  y: viewportHeight - LIFT - bottomInset,
+});
 
-// Angle and size of the labels 0, 1, 2 and 3 places from the selected spot, so upright labels never overlap.
-const FAN_ANGLE = [0, 41, 58, 70];
-const FAN_SCALE = [1, 0.85, 0.72, 0.6];
+/**
+ * Angle of the spot k places past the selection (k = index - pos). Right hand: the selection is up and to the left,
+ * later pages run down the arc toward the left edge. The left hand is the mirror image.
+ */
+export const placeAngle = (k, hand = 'right') => (hand === 'left' ? -90 + TILT + k * STEP : -90 - TILT - k * STEP);
 
-/** Look of label i on the arc above the dial: shrinks and fades away from the selected spot, gone past two places. */
-export function fanStyle(i, n, spin) {
-  const o = angleDelta(0, i * step(n) + spin) / step(n); // places clockwise of the selected spot
-  const away = Math.abs(o);
-  const at = Math.min(Math.floor(away), 2);
-  const between = (list) => list[at] + (list[at + 1] - list[at]) * Math.min(away - at, 1);
-  return {
-    angle: Math.sign(o) * between(FAN_ANGLE), // 0 = straight up, clockwise
-    scale: between(FAN_SCALE),
-    opacity: Math.max(0, 1 - away * 0.325),
-    visible: away < 2.6,
-  };
-}
+/** Point at `radius` and `angle`, relative to the centre. */
+export const polar = (radius, angle) => {
+  const a = (angle * Math.PI) / 180;
+  return { x: radius * Math.cos(a), y: radius * Math.sin(a) };
+};
 
-export const step = (n) => 360 / n;
+/** A page k places from the selection: drawn only within SHOW places, fading with distance. */
+export const placeLook = (k) => ({ visible: Math.abs(k) <= SHOW, opacity: 1 - Math.min(Math.abs(k), 4) * 0.2 });
 
-/** Distance between neighbouring bubble centres on the ring. */
-export const chord = (radius, n) => 2 * radius * Math.sin(Math.PI / n);
-
-/** Index of the item closest to the selected spot for a given spin. */
-export const topIndex = (n, spin) => mod(Math.round(-spin / step(n)), n);
-
-/** Spin that puts the nearest item exactly at the selected spot. */
-export const snapSpin = (n, spin) => Math.round(spin / step(n)) * step(n);
-
-/** Spin that brings item i to the selected spot, by the shortest turn from `current`. */
-export function spinFor(i, n, current) {
-  const target = -i * step(n);
-  const delta = mod(target - current + 180, 360) - 180;
-  return current + delta;
-}
+/** Pointer position (relative to the centre) -> angle. */
+export const pointerAngle = (dx, dy) => (Math.atan2(dy, dx) * 180) / Math.PI;
 
 /** Signed smallest difference b - a, in (-180, 180]. */
 export const angleDelta = (a, b) => {
@@ -72,14 +55,44 @@ export const angleDelta = (a, b) => {
   return d === -180 ? 180 : d;
 };
 
-/** Pointer position -> angle around the centre (0 = top, clockwise). */
-export const pointerAngle = (dx, dy) => (Math.atan2(dx, -dy) * 180) / Math.PI;
+/** Places the list moves when a finger turns `deg` around the centre, so the ring follows the finger. */
+export const dragPlaces = (deg, hand = 'right') => (hand === 'left' ? -deg : deg) / STEP;
+
+/** Index of the page nearest the selected spot. The list does not loop. */
+export const selectedIndex = (n, pos) => clamp(Math.round(pos), 0, n - 1);
+
+/** Pulled past either end, the list gives a little (never more than STRETCH places) instead of stopping dead. */
+export function rubberBand(n, raw) {
+  const over = raw < 0 ? raw : raw > n - 1 ? raw - (n - 1) : 0;
+  if (!over) return raw;
+  const give = STRETCH * (1 - Math.exp(-Math.abs(over) / STRETCH));
+  return over < 0 ? -give : n - 1 + give;
+}
 
 /**
- * Where a flick ends: it coasts velocity * TAU further (degrees per ms), then lands on the nearest item, so the
- * wheel always stops with one item exactly at the selected spot.
+ * Where a flick ends: it coasts velocity * TAU further (places per ms), then lands on the nearest page, never past
+ * either end.
  */
-export const releaseTarget = (n, spin, velocity) => snapSpin(n, spin + velocity * TAU_MS);
+export const releaseTarget = (n, pos, velocity) => selectedIndex(n, pos + velocity * TAU_MS);
+
+/** Whether a touch at clientY starts on the drag surface (anywhere below the title, empty space included). */
+export const inDragZone = (clientY, viewportHeight) => clientY >= viewportHeight * DRAG_TOP;
+
+/** Whether a finger at (dx, dy) from the centre is far enough out for its angle to count. */
+export const outsideDeadZone = (dx, dy) => Math.hypot(dx, dy) >= DEAD_ZONE;
+
+/** Whether a finger has moved (dx, dy) far enough from where it went down to stop being a tap. */
+export const pastSlop = (dx, dy) => Math.hypot(dx, dy) >= TAP_SLOP;
+
+/**
+ * What a finger lifting does. `moved`: it went past the tap slop at some point. `dy`: px down from where it started.
+ * `onPage`: it started on a bubble or a name. On the drag surface a move spins ('spin'); above it only a swipe
+ * down closes. A tap on a page is left to that page's click ('open'); a tap on empty space closes.
+ */
+export function releaseAction({ inZone, moved, dy, onPage }) {
+  if (moved) return inZone ? 'spin' : dy > SWIPE_CLOSE ? 'close' : 'none';
+  return onPage ? 'open' : 'close';
+}
 
 /** Smooth ease towards the target: fast at first, then gently slowing (exponential decay). */
 export const decay = (from, to, elapsedMs) => to - (to - from) * Math.exp(-elapsedMs / TAU_MS);

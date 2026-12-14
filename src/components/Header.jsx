@@ -10,12 +10,16 @@ const THEMES = [
   ['light', 'Light'],
   ['dark', 'Dark'],
 ];
+const HANDS = [
+  ['right', 'Right'],
+  ['left', 'Left'],
+];
 
 /**
- * Theme, motion and "Your data" (whole-board export / import) live in one small menu so the header keeps
+ * Theme, motion, which hand holds the phone (the phone page dial sits in that corner) and "Your data" (whole-board export / import) live in one small menu so the header keeps
  * room for what you use daily.
  */
-function DisplayMenu({ prefs, onTheme, onToggleMotion, onExport, onImport, onSignIn, signedOut }) {
+function DisplayMenu({ prefs, onTheme, onToggleMotion, onHand, onExport, onImport, onSignIn, signedOut }) {
   const ref = useRef(null);
   const fileRef = useRef(null);
   const closeMenu = () => ref.current?.removeAttribute('open');
@@ -47,6 +51,14 @@ function DisplayMenu({ prefs, onTheme, onToggleMotion, onExport, onImport, onSig
           </span>
           <input type="checkbox" role="switch" checked={!!prefs.reduceMotion} onChange={onToggleMotion} />
         </label>
+        <p className="popover-label">Menu hand</p>
+        <div className="segmented two" role="radiogroup" aria-label="Menu hand">
+          {HANDS.map(([id, label]) => (
+            <button key={id} role="radio" aria-checked={(prefs.menuHand ?? 'right') === id} onClick={() => onHand(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
         <p className="popover-label">Your data</p>
         <div className="data-links">
           {account && <small className="muted">Syncing as {account.email}</small>}
@@ -151,6 +163,7 @@ export default function Header({
   prefs,
   onTheme,
   onToggleMotion,
+  onHand,
   onExport,
   onImport,
   onSignIn,
@@ -177,6 +190,7 @@ export default function Header({
           prefs={prefs}
           onTheme={onTheme}
           onToggleMotion={onToggleMotion}
+          onHand={onHand}
           onExport={onExport}
           onImport={onImport}
           onSignIn={onSignIn}

@@ -677,6 +677,7 @@ export default function App() {
         prefs={prefs}
         onTheme={(theme) => setPref('theme', theme)}
         onToggleMotion={toggleMotion}
+        onHand={(hand) => setPref('menuHand', hand)}
         onExport={exportBoard}
         onImport={openImport}
         onSignIn={() => setSigningIn(true)}
@@ -686,7 +687,7 @@ export default function App() {
       <div className="shell">
         <Sidebar page={page} counts={pageCounts} onGo={go} />
         {/* Under 640px the sidebar is hidden and this floating bubble + wheel takes its place. */}
-        <PhoneNav page={page} counts={pageCounts} onGo={go} onAdd={addCard} />
+        <PhoneNav page={page} counts={pageCounts} onGo={go} onAdd={addCard} hand={prefs.menuHand ?? 'right'} />
 
         <main className={`layout ${showLog && !logBelow ? '' : 'no-log'}`}>
           <div className={`page page-${page}`}>
