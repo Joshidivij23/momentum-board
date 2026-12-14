@@ -2388,9 +2388,10 @@ kbd {
 
 /* ---------- burst (one-shot, only when you finish something) ---------- */
 
+/* Above the toast (60), so particles that reach it show on top. App.jsx starts it above the toast (burstSpot.js). */
 .burst {
   position: fixed;
-  z-index: 50;
+  z-index: 61;
   width: 0;
   height: 0;
   pointer-events: none;

@@ -22,6 +22,7 @@ import Column from './components/Column.jsx';
 import MomentumLog from './components/MomentumLog.jsx';
 import CardModal from './components/CardModal.jsx';
 import Burst from './components/Burst.jsx';
+import { burstY } from './burstSpot.js';
 import ApplyPanel from './components/ApplyPanel.jsx';
 import CareerOpsList from './components/CareerOpsTrays.jsx';
 import Sidebar from './components/Sidebar.jsx';
@@ -255,7 +256,10 @@ export default function App() {
 
     setCompletingIds((ids) => [...ids, id]);
     if (rect) {
-      const burst = { id: uid(), x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, score };
+      // Kept above the toast that follows, so the points are never hidden behind it.
+      const phone = window.matchMedia('(max-width: 639px)').matches;
+      const y = burstY(rect.top + rect.height / 2, window.innerHeight, phone);
+      const burst = { id: uid(), x: rect.left + rect.width / 2, y, score };
       setBursts((b) => [...b, burst]);
       setTimeout(() => setBursts((b) => b.filter((x) => x.id !== burst.id)), 1400);
     }

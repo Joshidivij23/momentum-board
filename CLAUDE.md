@@ -19,6 +19,12 @@ Full picture: `docs/ARCHITECTURE.md` (public) and `docs/STATE.md` (working notes
 - `npm test` — Node's built-in runner on `tests/*.test.mjs` (fake "Example Co" data). No linter.
 - Don't start servers or browsers inside a session (low memory): give the user the PowerShell commands.
 
+## Local server
+- An always-on server starts at Windows login: Task Scheduler task "Momentum board server" runs
+  `scripts/run-server.cmd` (hidden, restarts on crash) on port 4173 and serves the latest build.
+- NEVER tell the user to run `npm run serve` or `npm run preview` on 4173. To test: `npm run build`, then refresh
+  http://localhost:4173 (phone: the PC's LAN IP on 4173, see `docs/STATE.md`). The public build preview stays on 4174.
+
 ## Folder map
 - `src/App.jsx` — all board state changes (cards, points, postings, deadlines, pages, shortcuts).
 - `src/components/` — UI pieces (one component per file). `src/styles.css` — all styles.
